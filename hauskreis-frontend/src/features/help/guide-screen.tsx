@@ -18,6 +18,10 @@
  * dieser Seite; iOS wie Android bieten darin „In Dateien sichern" an, und was
  * dabei herauskommt, ist immer der aktuelle Stand. Die Regeln dafür stehen im
  * `@media print`-Block in `globals.css`.
+ *
+ * **Zwei Orte, ein Blatt.** Hier als eigene Seite (aus der Verwaltung), und
+ * als letzter Schritt beim Gründen (`founding-screen.tsx`). Beide zeigen
+ * `GuideArticle` — eine zweite Fassung wäre beim nächsten Umbau eine andere.
  */
 import { Printer } from 'lucide-react';
 import { BackButton } from '@/components/layout/back-button';
@@ -27,6 +31,41 @@ import { FAQ_ENTRIES, fitsIdentityProviders } from './faq-content';
 import { FaqAnswer } from './faq-answer';
 
 export function GuideScreen() {
+  return (
+    <div className="px-5 pt-safe-4 pb-10">
+      <div className="mb-6 flex items-center justify-between gap-3 print:hidden">
+        <BackButton fallback="/admin" />
+
+        <PrintGuideButton />
+      </div>
+
+      <GuideArticle />
+    </div>
+  );
+}
+
+/** Der Druckdialog — daraus wird auf dem Telefon die PDF-Datei. */
+export function PrintGuideButton({
+  className,
+  variant = 'secondary',
+}: {
+  className?: string;
+  variant?: 'primary' | 'secondary';
+}) {
+  return (
+    <Button
+      variant={variant}
+      className={className}
+      onClick={() => window.print()}
+    >
+      <Printer size={14} />
+      Als PDF speichern
+    </Button>
+  );
+}
+
+/** Das Blatt selbst — ohne Zurück-Pfeil und ohne Knopf. */
+export function GuideArticle() {
   // Die Reihenfolge der Datei ist die gedachte Reihenfolge — erst „was ist
   // das", dann anmelden, installieren, Profil, zurechtfinden.
   const steps = FAQ_ENTRIES.filter(
@@ -37,63 +76,52 @@ export function GuideScreen() {
   );
 
   return (
-    <div className="px-5 pt-safe-4 pb-10">
-      <div className="mb-6 flex items-center justify-between gap-3 print:hidden">
-        <BackButton fallback="/admin" />
+    <article className="mx-auto max-w-2xl">
+      <header className="mb-8">
+        <h1 className="font-serif text-3xl font-bold text-stone-900">
+          Acts2 — kurz erklärt
+        </h1>
+        <p className="mt-3 text-sm leading-relaxed text-stone-500">
+          Diese Seite erklärt in fünf Schritten, wie du die App benutzen kannst:
+          anmelden, auf den Startbildschirm legen, das eigene Profil füllen —
+          und was wo steht. Du kannst sie ausdrucken oder als PDF speichern und
+          weiterschicken.
+        </p>
+        <p className="mt-3 text-sm leading-relaxed text-stone-500">
+          Öffne zunächst den Browser deiner Wahl und navigiere zu{' '}
+          <a
+            href="https://acts2.de"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-terracotta-500 hover:underline"
+          >
+            https://acts2.de
+          </a>
+          .
+        </p>
+      </header>
 
-        <Button variant="secondary" onClick={() => window.print()}>
-          <Printer size={14} />
-          Als PDF speichern
-        </Button>
+      <div className="space-y-8">
+        {steps.map((entry, index) => (
+          // Nummeriert, weil es eine Reihenfolge ist und keine Sammlung: Wer
+          // das Blatt bekommt, arbeitet es von oben nach unten ab.
+          <section key={entry.id} className="break-inside-avoid">
+            <h2 className="mb-2 flex items-baseline gap-2 text-base font-bold text-stone-800">
+              <span className="text-terracotta-500">{index + 1}.</span>
+              {entry.question}
+            </h2>
+            <FaqAnswer
+              text={entry.answer}
+              className="text-sm leading-relaxed text-stone-500"
+            />
+          </section>
+        ))}
       </div>
 
-      <article className="mx-auto max-w-2xl">
-        <header className="mb-8">
-          <h1 className="font-serif text-3xl font-bold text-stone-900">
-            Acts2 — kurz erklärt
-          </h1>
-          <p className="mt-3 text-sm leading-relaxed text-stone-500">
-            Diese Seite erklärt in fünf Schritten, wie du die App benutzen
-            kannst: anmelden, auf den Startbildschirm legen, das eigene Profil
-            füllen — und was wo steht. Du kannst sie ausdrucken oder als PDF
-            speichern und weiterschicken.
-          </p>
-          <p className="mt-3 text-sm leading-relaxed text-stone-500">
-            Öffne zunächst den Browser deiner Wahl und navigiere zu{' '}
-            <a
-              href="https://acts2.de"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-terracotta-500 hover:underline"
-            >
-              https://acts2.de
-            </a>
-            .
-          </p>
-        </header>
-
-        <div className="space-y-8">
-          {steps.map((entry, index) => (
-            // Nummeriert, weil es eine Reihenfolge ist und keine Sammlung: Wer
-            // das Blatt bekommt, arbeitet es von oben nach unten ab.
-            <section key={entry.id} className="break-inside-avoid">
-              <h2 className="mb-2 flex items-baseline gap-2 text-base font-bold text-stone-800">
-                <span className="text-terracotta-500">{index + 1}.</span>
-                {entry.question}
-              </h2>
-              <FaqAnswer
-                text={entry.answer}
-                className="text-sm leading-relaxed text-stone-500"
-              />
-            </section>
-          ))}
-        </div>
-
-        <footer className="mt-10 border-t border-line pt-4 text-[11px] leading-relaxed text-stone-400">
-          Alles Weitere steht in der App unter Profil → Hilfe. Dort sind auch
-          die Antworten zu Themen, Liedern, Gebetsbuddys und Geburtstagen.
-        </footer>
-      </article>
-    </div>
+      <footer className="mt-10 border-t border-line pt-4 text-[11px] leading-relaxed text-stone-400">
+        Alles Weitere steht in der App unter Profil → Hilfe. Dort sind auch die
+        Antworten zu Themen, Liedern, Gebetsbuddys und Geburtstagen.
+      </footer>
+    </article>
   );
 }

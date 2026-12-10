@@ -12,20 +12,32 @@
  * Erreicht wird der Bildschirm auf drei Wegen: beim allerersten Öffnen ohne
  * Einladung, nach dem Verlassen, und wenn mehrere Einladungen offen sind — dann
  * entscheidet ein Mensch, welche gilt.
+ *
+ * **Gründen ist hier nur ein Eingang**, kein Formular: Es führt auf eine eigene
+ * Seite (`/gruenden`), die Name und Beschreibung fragt und danach gleich beim
+ * Einladen und der Anleitung weitermacht. In der Karte stand vorher nur das
+ * Namensfeld — und hinter „Gründen" eine leere App.
  */
 import { useState } from 'react';
-import { HousePlus, LinkIcon, LogOut, Trash2, UserPlus } from 'lucide-react';
+import {
+  ChevronRight,
+  HousePlus,
+  LinkIcon,
+  LogOut,
+  Trash2,
+  UserPlus,
+} from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from 'react-oidc-context';
-import { Button } from '@/components/ui/button';
+import { Button, PRESSABLE } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { useConfirm } from '@/components/ui/confirm';
 import { Field, TextInput } from '@/components/ui/field';
+import Link from '@/components/ui/link';
 import { useToast } from '@/components/ui/toast';
 import { Skeleton } from '@/components/ui/states';
 import {
   useAcceptInvitation,
-  useCreateHauskreis,
   useDeleteOrphanedAccount,
   useInvitations,
   useResolveInviteLink,
@@ -33,7 +45,7 @@ import {
 import type { Invitation } from '@/lib/api/types';
 import { FullScreen } from '@/components/layout/full-screen';
 import { LegalFooter } from '@/components/layout/legal-footer';
-import { armOwnerWelcome } from '@/lib/owner-welcome';
+import { cn } from '@/lib/cn';
 import { codeFromInput, usePendingJoin } from '@/lib/pending-join';
 
 export function NoHauskreisScreen({ email }: { email?: string }) {
@@ -63,7 +75,7 @@ export function NoHauskreisScreen({ email }: { email?: string }) {
 
         <JoinCard email={email} />
 
-        <CreateHauskreisCard />
+        <FoundCard />
 
         <Button
           variant="ghost"
@@ -81,6 +93,38 @@ export function NoHauskreisScreen({ email }: { email?: string }) {
         <LegalFooter className="pt-2" />
       </div>
     </FullScreen>
+  );
+}
+
+/**
+ * Der Weg zum Gründen — eine Zeile mit Pfeil, wie die Zeilenkarten im Profil.
+ *
+ * Kein Formular mehr: Gründen ist ein eigener Ablauf in drei Schritten, und
+ * ein Namensfeld hier hätte ihn beim ersten Buchstaben schon begonnen.
+ */
+function FoundCard() {
+  return (
+    <Link
+      href="/gruenden"
+      className={cn(
+        'flex items-center gap-3 rounded-card border border-line bg-card p-4 shadow-sm shadow-stone-200/40',
+        'hover:border-line-strong focus-visible:ring-2 focus-visible:ring-terracotta-500 focus-visible:outline-none',
+        PRESSABLE,
+      )}
+    >
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-terracotta-50 text-terracotta-500">
+        <HousePlus size={18} />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-bold text-stone-800">
+          Eigenen Hauskreis gründen
+        </span>
+        <span className="mt-0.5 block text-[11px] leading-relaxed text-stone-400">
+          Du bist danach Admin und lädst die anderen ein.
+        </span>
+      </span>
+      <ChevronRight size={18} className="shrink-0 text-stone-300" />
+    </Link>
   );
 }
 
@@ -199,59 +243,6 @@ function JoinCard({ email }: { email?: string }) {
       </div>
     </Card>
   );
-}
-
-function CreateHauskreisCard() {
-  const [name, setName] = useState('');
-  const create = useCreateHauskreis();
-  const toast = useToast();
-
-  const trimmed = name.trim();
-
-  return (
-    <Card className="space-y-3">
-      <p className="flex items-center gap-2 text-sm font-bold text-stone-800">
-        <HousePlus size={15} className="text-terracotta-500" />
-        Eigenen Hauskreis gründen
-      </p>
-      <Field label="Name">
-        <TextInput
-          value={name}
-          placeholder="Mein Hauskreis"
-          onChange={(event) => setName(event.target.value)}
-          onKeyDown={(event) =>
-            event.key === 'Enter' && trimmed !== '' && submit()
-          }
-        />
-      </Field>
-      <p className="text-[11px] leading-relaxed text-stone-400">
-        Du bist danach Admin und kannst die anderen einladen.
-      </p>
-      <Button
-        className="w-full"
-        disabled={trimmed === ''}
-        loading={create.isPending}
-        onClick={submit}
-      >
-        Gründen
-      </Button>
-    </Card>
-  );
-
-  function submit() {
-    create.mutate(
-      { name: trimmed },
-      {
-        onSuccess: (hauskreis) => {
-          toast.success(`„${hauskreis.name}" steht.`);
-          // Der Hinweis kommt drüben auf „Heute", wo man gleich landet:
-          // Hier steht noch das Formular, und ein Sheet darüber wäre eine
-          // Rückfrage zu etwas, das schon passiert ist.
-          armOwnerWelcome();
-        },
-      },
-    );
-  }
 }
 
 /**

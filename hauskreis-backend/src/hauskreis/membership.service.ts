@@ -87,7 +87,14 @@ export class MembershipService {
     }
 
     const angelegt = await this.prisma.$transaction(async (tx) => {
-      const hauskreis = await tx.hauskreis.create({ data: { name: dto.name } });
+      const hauskreis = await tx.hauskreis.create({
+        data: {
+          name: dto.name,
+          // Ein leeres Feld ist keine Beschreibung — sonst stünde auf dem
+          // Gruppen-Bildschirm ein Absatz aus Leerzeichen statt gar keinem.
+          description: dto.description?.trim() || null,
+        },
+      });
 
       await tx.person.create({
         data: {

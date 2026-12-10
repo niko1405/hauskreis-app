@@ -1,8 +1,17 @@
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
 
+/**
+ * Gründen: der Name, und gleich dazu, wer ihr seid.
+ *
+ * Die Beschreibung ist dieselbe wie später auf dem Gruppen-Bildschirm
+ * (`updateHauskreisSchema`), mit derselben Grenze — beim Gründen nur schon zur
+ * Hand, weil man in dem Moment ohnehin darüber nachdenkt. Optional: Ein
+ * Hauskreis, der sich nicht beschreibt, ist immer noch einer.
+ */
 export const createHauskreisSchema = z.object({
   name: z.string().min(1).max(100),
+  description: z.string().max(2000).optional(),
 });
 
 /**

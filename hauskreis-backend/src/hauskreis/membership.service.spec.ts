@@ -213,6 +213,33 @@ describe('MembershipService.create', () => {
     ).rejects.toThrow(ConflictException);
   });
 
+  it('übernimmt die Beschreibung, die beim Gründen schon dasteht', async () => {
+    const { service, hauskreisCreate } = setup();
+
+    await service.create(user, {
+      name: 'Hauskreis Nord',
+      description: '  Wir treffen uns dienstags in Ehrenfeld.  ',
+    });
+
+    expect(hauskreisCreate).toHaveBeenCalledWith({
+      data: {
+        name: 'Hauskreis Nord',
+        description: 'Wir treffen uns dienstags in Ehrenfeld.',
+      },
+    });
+  });
+
+  /** Ein Absatz aus Leerzeichen wäre auf dem Gruppen-Bildschirm eine Lücke. */
+  it('legt ohne Beschreibung keine leere an', async () => {
+    const { service, hauskreisCreate } = setup();
+
+    await service.create(user, { name: 'Hauskreis Nord', description: '  ' });
+
+    expect(hauskreisCreate).toHaveBeenCalledWith({
+      data: { name: 'Hauskreis Nord', description: null },
+    });
+  });
+
   it('lässt gründen, wer den alten schon verlassen hat', async () => {
     const { service, personCreate } = setup({
       linked: { active: false, hauskreis: { name: 'Hauskreis Süd' } },
