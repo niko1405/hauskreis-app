@@ -77,6 +77,20 @@ export class MeController {
     return this.personService.deleteOrphanedAccount(user);
   }
 
+  /**
+   * „Die Einführung liegt hinter mir."
+   *
+   * Durchgeblättert oder übersprungen — beides zählt, und beides heißt: Ab
+   * jetzt öffnet die App direkt. Wiederholbar ohne Wirkung; der erste
+   * Zeitpunkt bleibt stehen.
+   */
+  @Post('introduction')
+  @ApiZodNoContent('Erledigt — auch beim zweiten Mal')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  markIntroduced(@CurrentUser() user: AuthenticatedUser) {
+    return this.personService.markIntroduced(user);
+  }
+
   /** „Ich bringe keine Wohnung mit" — gültiger Zustand, kein Fehler. */
   @Delete('home')
   @ApiZodNoContent()

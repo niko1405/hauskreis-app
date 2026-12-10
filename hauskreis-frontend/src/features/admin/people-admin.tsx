@@ -39,11 +39,10 @@ import { Sheet } from '@/components/ui/sheet';
 import { Skeleton } from '@/components/ui/states';
 import { useToast } from '@/components/ui/toast';
 import { cn } from '@/lib/cn';
-import { ConflictError, errorMessage } from '@/lib/api/errors';
+import { errorMessage } from '@/lib/api/errors';
 import {
   useDeletePerson,
   useFormerMembers,
-  useInvitePerson,
   useMe,
   usePeople,
   useResendInvitation,
@@ -51,6 +50,7 @@ import {
 } from '@/lib/api/hooks';
 import type { FormerMember, PersonListEntry } from '@/lib/api/types';
 import { InviteLinkPanel } from './invite-link-panel';
+import { useEmailInvite } from './use-email-invite';
 
 export function PeopleAdmin() {
   const people = usePeople();
@@ -331,11 +331,10 @@ function InviteSheet({
    */
   const [mode, setMode] = useState<'email' | 'link'>('link');
 
-  const invite = useInvitePerson();
-  const toast = useToast();
+  const invite = useEmailInvite();
 
   const submit = () => {
-    invite.mutate(
+    invite.send(
       // Nur Adresse und Rolle. Wie die Person heißt, entscheidet sie beim
       // Aktivieren ihres Kontos selbst; alles Weitere steht im Profil.
       {
@@ -343,27 +342,7 @@ function InviteSheet({
         role,
         ...(returning && formerPersonId !== '' ? { formerPersonId } : {}),
       },
-      {
-        onSuccess: (person) => {
-          if (person.invitationEmailSent) {
-            toast.success(`Einladung an ${person.email} verschickt.`);
-          } else {
-            // Kein grüner Haken für etwas, das nicht passiert ist. Das Konto
-            // steht, die Person ist angelegt — nur die Mail ging nicht raus,
-            // und ohne sie kommt niemand herein.
-            toast.error(
-              `${person.email} angelegt, aber die Einladungsmail ging nicht raus. Schick sie über den Knopf in der Zeile erneut.`,
-            );
-          }
-          onClose();
-        },
-        onError: (error) =>
-          toast.error(
-            error instanceof ConflictError
-              ? 'Diese E-Mail-Adresse gibt es in Keycloak schon.'
-              : errorMessage(error),
-          ),
-      },
+      onClose,
     );
   };
 

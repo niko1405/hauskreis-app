@@ -36,7 +36,6 @@ import { ReleaseBanner } from '@/features/releases/release-banner';
 import { greetingOf } from './greeting';
 import { MyRoles } from './my-roles';
 import { OpenPayments } from '@/features/birthdays/open-payments';
-import { OwnerWelcomeSheet } from './owner-welcome-sheet';
 import { PrayerBuddyCard } from './prayer-buddy-card';
 import type { HomeActionstep, HomeNextMeeting } from '@/lib/api/types';
 
@@ -84,10 +83,6 @@ export function HomeScreen() {
 
   return (
     <div>
-      {/* Nur beim allerersten Start nach dem Gründen, und nur auf dem Gerät,
-          auf dem gegründet wurde. */}
-      <OwnerWelcomeSheet />
-
       <ScreenHeader screen="home" title={gruß.hallo} subtitle={gruß.zeile} />
 
       {/* Luftig zwischen den Sektionen: „Heute" ist eine Übersicht, die man

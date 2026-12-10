@@ -537,6 +537,9 @@
     #6fb3ce 55%,
     #1e749c 100%
   );
+  /* Die Seiten der Einführung, die nur Admins sehen: eine eigene Farbe, damit
+     man ohne zu lesen merkt, dass es jetzt um die Verwaltung geht. */
+  --intro-admin: linear-gradient(160deg, #ebe6f1 0%, #978aae 55%, #5a4c77 100%);
 }
 
 /**
@@ -670,6 +673,7 @@
     #2a6280 55%,
     #3f8fb3 100%
   );
+  --intro-admin: linear-gradient(160deg, #1f1a2a 0%, #453a5d 55%, #6c5c8e 100%);
 }
 
 html,
@@ -801,6 +805,11 @@ input[type='time']::-webkit-date-and-time-value {
 }
 .pt-safe-6 {
   padding-top: calc(var(--safe-top) + 1.5rem);
+}
+/* Dasselbe unten, über dem Home-Balken — für die Bildschirme vor der App
+   (`full-screen.tsx`), die keine Leiste unten haben, die das übernähme. */
+.pb-safe-6 {
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 1.5rem);
 }
 
 /* Das Gegenstück zu `pt-safe-4` — für einen Block, der den sicheren Rand

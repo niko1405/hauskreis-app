@@ -76,7 +76,12 @@ export const invitedPersonResponseSchema = personResponseSchema.extend({
  * `GET /api/me`. Ohne die Realm-Rollen aus dem Token: „Admin" steht als `role`
  * an der Person und gilt nur für ihren Hauskreis.
  */
-export const meResponseSchema = personResponseSchema;
+export const meResponseSchema = personResponseSchema.extend({
+  /// Wann die Einführung hinter einem liegt; `null` heißt, die App zeigt sie
+  /// vor allem anderen. Nur hier und nicht in den Mitgliederlisten: Ob jemand
+  /// sie übersprungen hat, geht die anderen nichts an.
+  introducedAt: isoDateTimeOut.nullable(),
+});
 
 /**
  * `PATCH /api/me/email` — die geänderte Person plus die Frage, ob Keycloak

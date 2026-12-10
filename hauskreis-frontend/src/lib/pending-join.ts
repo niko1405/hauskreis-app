@@ -13,8 +13,8 @@
  * wird von dort gleich hierher umgezogen: Was in der Adresszeile steht, landet
  * in der Historie, in Screenshots und beim nächsten Teilen.
  *
- * Wie `owner-welcome.ts` ein Merker, den ein Ereignis setzt und ein anderes
- * verbraucht — das Beitreten oder ein „Abbrechen". Nach dreißig Tagen gilt er
+ * Ein Merker, den ein Ereignis setzt und ein anderes verbraucht — das
+ * Beitreten oder ein „Abbrechen". Nach dreißig Tagen gilt er
  * als vergessen; der Link selbst läuft ohnehin vorher ab.
  */
 import { useCallback, useSyncExternalStore } from 'react';

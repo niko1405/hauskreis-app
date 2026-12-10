@@ -7,6 +7,7 @@ import {
   apiPatch,
   apiPost,
   apiPostForm,
+  apiPostVoid,
   apiPut,
   UNCONDITIONAL,
   type Resource,
@@ -77,6 +78,14 @@ export async function changeEmail(email: string): Promise<ChangedEmail> {
  */
 export function resendVerification(): Promise<VerificationSent> {
   return apiPost<VerificationSent>('/me/resend-verification');
+}
+
+/**
+ * „Die Einführung liegt hinter mir" — durchgeblättert oder übersprungen.
+ * Wiederholbar ohne Wirkung; der Server behält den ersten Zeitpunkt.
+ */
+export function markIntroduced(): Promise<void> {
+  return apiPostVoid('/me/introduction');
 }
 
 /** Das eigene Profilbild setzen. Zurück kommt der Zeitstempel für die URL. */

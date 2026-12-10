@@ -16,10 +16,19 @@
  * die Suchfunktion des Browsers kommen damit umsonst. Bei aktiver Suche stehen
  * die Treffer offen — wer sucht, will lesen, nicht nochmal klicken.
  */
-import { ChevronDown, Search, Shield } from 'lucide-react';
+import {
+  ChevronDown,
+  ChevronRight,
+  Search,
+  Shield,
+  Sparkles,
+} from 'lucide-react';
 import { useDeferredValue, useEffect, useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { PageHeader } from '@/components/layout/app-shell';
+import { PRESSABLE } from '@/components/ui/button';
 import { TextInput } from '@/components/ui/field';
+import { Walkthrough } from '@/features/onboarding/walkthrough/walkthrough';
 import { EmptyState } from '@/components/ui/states';
 import { useMe } from '@/lib/api/hooks';
 import { IDENTITY_PROVIDERS } from '@/lib/auth/oidc-config';
@@ -124,6 +133,8 @@ export function HelpScreen() {
   // im selben Wimpernschlag wieder zu, in dem sie aufging.
   const { unread: firstStepsUnread, markSeen } = useUnreadFirstSteps();
   const [guide, setGuide] = useState(false);
+  const [replay, setReplay] = useState(false);
+  const router = useRouter();
 
   useEffect(() => {
     if (!firstStepsUnread) return;
@@ -149,6 +160,42 @@ export function HelpScreen() {
       />
 
       <div className="space-y-4 px-5">
+        {/* Dieselbe Einführung wie beim Ankommen, nur ohne Merker: Ansehen
+            ändert hier nichts. */}
+        <button
+          type="button"
+          onClick={() => setReplay(true)}
+          className={cn(
+            'flex w-full items-center gap-3 rounded-card border border-line bg-card p-4 text-left shadow-sm shadow-stone-200/40',
+            'hover:border-line-strong focus-visible:ring-2 focus-visible:ring-terracotta-500 focus-visible:outline-none',
+            PRESSABLE,
+          )}
+        >
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-terracotta-50 text-terracotta-500">
+            <Sparkles size={18} />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-bold text-stone-800">
+              Einführung ansehen
+            </span>
+            <span className="mt-0.5 block text-[11px] leading-relaxed text-stone-400">
+              {isAdmin
+                ? 'Das Wichtigste in ein paar Bildern — samt Verwaltung'
+                : 'Das Wichtigste in ein paar Bildern'}
+            </span>
+          </span>
+          <ChevronRight size={18} className="shrink-0 text-stone-300" />
+        </button>
+        {replay && (
+          <Walkthrough
+            isAdmin={isAdmin}
+            onDone={(exit) => {
+              setReplay(false);
+              if (exit) router.push(exit);
+            }}
+          />
+        )}
+
         <div className="relative">
           <Search
             size={15}

@@ -1,6 +1,6 @@
 'use client';
 
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useApiReady } from '../../auth/auth-bridge';
 import { isAdmin } from '../../auth/roles';
 import { STALE } from '../cache';
@@ -12,6 +12,7 @@ import { useHk } from './use-hk';
 import type {
   CreateHauskreisInput,
   LeaveHauskreisInput,
+  Me,
   SetHomeInput,
 } from '../types';
 
@@ -173,6 +174,36 @@ export function useInvitations() {
     queryFn: ({ signal }) => coreApi.listInvitations(signal),
     enabled: ready,
     staleTime: STALE.reference,
+  });
+}
+
+/**
+ * „Fertig" oder „Überspringen" am Ende der Einführung.
+ *
+ * **Greift vor, ohne zurückzudrehen.** `introducedAt` wird sofort gesetzt,
+ * und die App steht da, ohne auf den Server zu warten — wer gerade „Los
+ * geht's" gedrückt hat, soll nicht vor einem Ladekringel stehen. Scheitert der
+ * Aufruf, bleibt es trotzdem dabei, und zwar still: Eine Fehlermeldung über
+ * einen Walkthrough, den man gerade hinter sich gelassen hat, hilft niemandem.
+ * Schlimmstenfalls kommt er beim nächsten Start noch einmal.
+ *
+ * Deshalb `useMutation` und nicht `useApiMutation`: Dessen Vorgriff dreht bei
+ * einem Fehler zurück und meldet ihn — beides genau das, was hier nicht soll.
+ */
+export function useFinishIntroduction() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: () => coreApi.markIntroduced(),
+    onMutate: async () => {
+      // Ein `/me`, das gerade unterwegs ist, käme mit dem alten Stand zurück
+      // und holte die Einführung wieder herein.
+      await queryClient.cancelQueries({ queryKey: qk.me });
+      queryClient.setQueryData<Me>(
+        qk.me,
+        (me) => me && { ...me, introducedAt: new Date().toISOString() },
+      );
+    },
   });
 }
 
