@@ -31,6 +31,7 @@ import {
   useResolveInviteLink,
 } from '@/lib/api/hooks';
 import type { Invitation } from '@/lib/api/types';
+import { FullScreen } from '@/components/layout/full-screen';
 import { LegalFooter } from '@/components/layout/legal-footer';
 import { armOwnerWelcome } from '@/lib/owner-welcome';
 import { codeFromInput, usePendingJoin } from '@/lib/pending-join';
@@ -40,8 +41,8 @@ export function NoHauskreisScreen({ email }: { email?: string }) {
   const invitations = useInvitations();
 
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-shell p-6">
-      <div className="w-full max-w-sm space-y-4">
+    <FullScreen>
+      <div className="space-y-4">
         <header className="text-center">
           <h1 className="font-serif text-3xl leading-tight font-bold text-stone-900">
             Willkommen
@@ -79,7 +80,7 @@ export function NoHauskreisScreen({ email }: { email?: string }) {
             keinem Hauskreis steht, sieht das Profil nicht. */}
         <LegalFooter className="pt-2" />
       </div>
-    </div>
+    </FullScreen>
   );
 }
 

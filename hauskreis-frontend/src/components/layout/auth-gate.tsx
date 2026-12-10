@@ -20,6 +20,7 @@ import { useSessionRestore } from '@/lib/auth/use-session-restore';
 import { useHauskreis } from '@/lib/hauskreis/hauskreis-context';
 import { useOnline } from '@/lib/use-online';
 import { useSlow } from '@/lib/use-slow';
+import { FullScreen } from './full-screen';
 import { IdpButtons } from './idp-buttons';
 import { LegalFooter } from './legal-footer';
 import { setGroupZone } from '@/lib/date';
@@ -144,14 +145,6 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   }
 
   return <>{children}</>;
-}
-
-export function FullScreen({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="flex min-h-dvh items-center justify-center bg-shell p-6">
-      <div className="w-full max-w-sm">{children}</div>
-    </div>
-  );
 }
 
 /**

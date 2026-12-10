@@ -28,11 +28,8 @@ import { Button } from '@/components/ui/button';
 import { useConfirm } from '@/components/ui/confirm';
 import { ErrorState } from '@/components/ui/states';
 import { useToast } from '@/components/ui/toast';
-import {
-  FullScreen,
-  TermsScreen,
-  VerifyEmailScreen,
-} from '@/components/layout/auth-gate';
+import { TermsScreen, VerifyEmailScreen } from '@/components/layout/auth-gate';
+import { FullScreen } from '@/components/layout/full-screen';
 import { IdpButtons } from '@/components/layout/idp-buttons';
 import { LegalFooter } from '@/components/layout/legal-footer';
 import { useJoinViaLink, useMe, useResolveInviteLink } from '@/lib/api/hooks';

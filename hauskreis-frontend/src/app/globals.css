@@ -802,6 +802,11 @@ input[type='time']::-webkit-date-and-time-value {
 .pt-safe-6 {
   padding-top: calc(var(--safe-top) + 1.5rem);
 }
+/* Dasselbe unten, über dem Home-Balken — für die Bildschirme vor der App
+   (`full-screen.tsx`), die keine Leiste unten haben, die das übernähme. */
+.pb-safe-6 {
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 1.5rem);
+}
 
 /* Das Gegenstück zu `pt-safe-4` — für einen Block, der den sicheren Rand
  * **immer** trägt, ohne dass man ihn sieht: die Suchleiste im Archiv. Padding
