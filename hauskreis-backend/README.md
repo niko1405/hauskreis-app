@@ -350,13 +350,13 @@ Ein Mensch gehört zu genau einem Hauskreis. Das lässt
 `keycloakUserId @unique` als Regel stehen statt als Hindernis und erspart es,
 Name, Geburtstag und Wohnung je Mitgliedschaft doppelt zu pflegen.
 
-| Vorgang                                                     | Was passiert                                                                                                        |
-| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| **Gründen** (`POST /api/hauskreise`)                        | Hauskreis **und** eigene Person mit `role: ADMIN`, in einer Transaktion. `409`, solange man noch woanders dabei ist |
-| **Verlassen** (`POST …/leave`)                              | `active = false`, `keycloakUserId = null` **und** `username = null`                                                 |
-| **Einladen**                                                | Person-Zeile **ohne** `keycloakUserId` — ein Angebot, keine Übernahme                                               |
-| **Annehmen** (`POST /api/me/invitations/{personId}/accept`) | verlässt den bisherigen Hauskreis im selben Zug                                                                     |
-| **Beitreten per Link** (`POST /api/invite-links/join`)      | wie Annehmen, immer als Mitglied; `409`, solange man woanders dabei ist und `switchConfirmed` fehlt                 |
+| Vorgang                                                     | Was passiert                                                                                                                                      |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Gründen** (`POST /api/hauskreise`)                        | Hauskreis (Name, optional Beschreibung) **und** eigene Person mit `role: ADMIN`, in einer Transaktion. `409`, solange man noch woanders dabei ist |
+| **Verlassen** (`POST …/leave`)                              | `active = false`, `keycloakUserId = null` **und** `username = null`                                                                               |
+| **Einladen**                                                | Person-Zeile **ohne** `keycloakUserId` — ein Angebot, keine Übernahme                                                                             |
+| **Annehmen** (`POST /api/me/invitations/{personId}/accept`) | verlässt den bisherigen Hauskreis im selben Zug                                                                                                   |
+| **Beitreten per Link** (`POST /api/invite-links/join`)      | wie Annehmen, immer als Mitglied; `409`, solange man woanders dabei ist und `switchConfirmed` fehlt                                               |
 
 Beim Verlassen bleibt die Zeile stehen, damit vergangene Abende weiter zeigen,
 wer gehostet hat; frei wird nur die `keycloakUserId`, sonst käme man nirgends
@@ -4073,6 +4073,7 @@ beide aus derselben Variable ab.
 | `GET`                   | `/api/health`                                | öffentlich                                   |
 | `GET`                   | `/api/me`                                    | eingeloggt (verknüpft beim ersten Login)     |
 | `PUT`/`DELETE`          | `/api/me/home`                               | eingeloggt (`409` ohne `joinExisting`)       |
+| `POST`                  | `/api/me/introduction`                       | eingeloggt (Einführung durch, idempotent)    |
 | `PATCH`                 | `/api/me/email`                              | eingeloggt (Keycloak **und** `person`)       |
 | `GET`/`POST`            | `/api/hauskreise`                            | eingeloggt                                   |
 | `PATCH`                 | `/api/hauskreise/:hauskreisId`               | eingeloggt (Name/Beschreibung, `If-Match`)   |

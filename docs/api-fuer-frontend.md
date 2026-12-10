@@ -49,6 +49,15 @@ Beim ersten Login wird die Person über die E-Mail-Adresse zugeordnet. Gibt es
 keine passende, antwortet `/api/me` mit `404` und der Hinweis lautet: von einem
 Admin einladen lassen.
 
+Steht in der Antwort `introducedAt: null`, ist die Person neu im Hauskreis und
+bekommt vor der App die Einführung. Durch ist sie mit
+`POST /api/me/introduction` (`204`, ohne Rumpf und ohne `If-Match`, auch beim
+zweiten Mal) — durchgelesen oder übersprungen ist dasselbe. Das Feld steht nur
+an `/me`, nicht in den Mitgliederlisten.
+
+Gründen (`POST /api/hauskreise`) nimmt neben `name` eine optionale
+`description` mit — dieselbe wie später auf dem Gruppen-Bildschirm.
+
 ---
 
 ## 2. Schreiben: `If-Match` ist Pflicht

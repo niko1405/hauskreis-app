@@ -78,7 +78,7 @@ Alles in einer PostgreSQL-Datenbank auf dem eigenen VPS
 **Zur Person** — Anzeigename, Anmeldename, E-Mail-Adresse, Geburtsdatum
 (optional), Profilbild, ob jemand ein Instrument spielt, ob er gerade hosten
 kann, ob Abende automatisch zugesagt werden, Verknüpfung zum Keycloak-Konto,
-Beitrittszeitpunkt.
+Beitrittszeitpunkt, wann die Einführung durchgesehen oder übersprungen wurde.
 
 **Zum Wohnen** — Name und Anschrift der Wohnung, Koordinaten, Kapazität. Damit
 liegen die **Privatadressen** der Mitglieder in der Datenbank.
@@ -120,14 +120,14 @@ und Anmeldeereignisse.
 
 **`localStorage`**
 
-| Schlüssel             | Inhalt                                                                                                                  | Zweck                                                                                                        |
-| --------------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `oidc.*`              | Zugangs- und Erneuerungs-Token                                                                                          | Angemeldet bleiben, auch nach dem Schließen (`src/lib/auth/oidc-config.ts`)                                  |
-| Design-Wahl           | `light` / `dark` / `system`                                                                                             | `src/lib/theme.ts`                                                                                           |
-| Kopfleiste an/aus     | `on` / `off`                                                                                                            | `src/lib/header-preference.ts`                                                                               |
-| „Neuigkeiten gesehen" | zuletzt gesehene bzw. weggeklickte Version                                                                              | `src/lib/release-storage.ts`                                                                                 |
-| Hinweis-Punkte        | ob „Erste Schritte" und die Verwaltung schon geöffnet wurden, ob der Willkommens-Hinweis nach dem Gründen noch aussteht | `src/features/help/use-unread-help.ts`, `src/features/admin/use-unread-admin.ts`, `src/lib/owner-welcome.ts` |
-| Liedansicht           | Instrument (Gitarre/Klavier) und Schriftgröße im Vollbild                                                               | `src/features/songs/chord-panels.tsx`, `src/features/songs/sheet-fullscreen.tsx`                             |
+| Schlüssel             | Inhalt                                                       | Zweck                                                                            |
+| --------------------- | ------------------------------------------------------------ | -------------------------------------------------------------------------------- |
+| `oidc.*`              | Zugangs- und Erneuerungs-Token                               | Angemeldet bleiben, auch nach dem Schließen (`src/lib/auth/oidc-config.ts`)      |
+| Design-Wahl           | `light` / `dark` / `system`                                  | `src/lib/theme.ts`                                                               |
+| Kopfleiste an/aus     | `on` / `off`                                                 | `src/lib/header-preference.ts`                                                   |
+| „Neuigkeiten gesehen" | zuletzt gesehene bzw. weggeklickte Version                   | `src/lib/release-storage.ts`                                                     |
+| Hinweis-Punkte        | ob „Erste Schritte" und die Verwaltung schon geöffnet wurden | `src/features/help/use-unread-help.ts`, `src/features/admin/use-unread-admin.ts` |
+| Liedansicht           | Instrument (Gitarre/Klavier) und Schriftgröße im Vollbild    | `src/features/songs/chord-panels.tsx`, `src/features/songs/sheet-fullscreen.tsx` |
 
 **IndexedDB** — die **eigenen Versionen** von Liedern: Text und Akkorde, die
 jemand selbst von einer Seite kopiert hat, dazu Transposition, Scroll-Tempo und

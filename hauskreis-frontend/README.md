@@ -148,10 +148,17 @@ braucht es nicht — eine im `localStorage` gemerkte Wahl überlebte sonst die
 Sitzung und landete im nächsten Konto.
 
 **„Kein Hauskreis" ist kein Fehler, sondern der Anfang.**
-`features/onboarding/no-hauskreis-screen.tsx` bietet die zwei Wege an, die es gibt: einen eigenen gründen (man wird dort
-Admin) oder sich einladen lassen, mit der eigenen Adresse zum Weitergeben.
-Erreicht wird er beim allerersten Öffnen, nach dem Verlassen, und wenn mehrere
-Einladungen offen sind.
+`features/onboarding/no-hauskreis-screen.tsx` bietet die zwei Wege an, die es gibt: beitreten (Link einfügen
+oder sich mit der eigenen Adresse einladen lassen) oder einen eigenen gründen —
+das ist nur eine Zeile, die nach `/gruenden` führt (unten). Erreicht wird er beim
+allerersten Öffnen, nach dem Verlassen, und wenn mehrere Einladungen offen sind.
+
+**Bildschirme ohne Gerüst stehen in `FullScreen`** (`components/layout/full-screen.tsx`):
+Anmeldung, Bestätigung, Einstieg, Beitreten und Gründen. Oben `pt-safe-6`, unten
+`pb-safe-6`, und mittig über `m-auto` statt `justify-center` — so ist der Inhalt
+mittig, solange er passt, und beginnt oben, sobald er nicht mehr passt. Mit
+`justify-center` ragte er auf dem iPhone oben unter die Statusleiste und unten
+unter den Home-Balken, und der kleine Rest dazwischen ließ sich kaum scrollen.
 
 Im Profil steht `hauskreis-card.tsx`: Name, eigene Rolle, „Hauskreis
 verlassen". Das ist nicht „Abmelden" — das eine beendet eine Sitzung, das andere
@@ -2016,20 +2023,47 @@ in `globals.css`: Navigation, Kopfleiste, Zurück-Pfeil und der Druckknopf selbs
 verschwinden — ein Knopf auf Papier ist ein Fehler —, Rahmen und Schatten fallen
 weg, und `break-inside: avoid` hält einen Abschnitt zusammen.
 
-## Der erste Start nach dem Gründen
+## Gründen und die Einführung
 
-`features/home/owner-welcome-sheet.tsx` plus `lib/owner-welcome.ts`. Nach dem
-Gründen war der Admin-Bereich ein Knopf im Profil — zwei Ebenen tief, und nichts
-sagte, dass es ihn gibt. Das Sheet nennt die zwei Wege heraus: einladen und
-einstellen, und den anderen erklären, worum es geht.
+**Gründen** ist `/gruenden` (`features/onboarding/founding-screen.tsx`), neben
+`app/(app)/` wie `/beitreten`: Dort sitzt `AuthGate`, und der zeigt ohne
+Hauskreis den Einstieg und mit Hauskreis die App — beides an der Stelle, an der
+hier die Schritte stehen. Drei Schritte: Name und Beschreibung, Einladen (per
+Link über `InviteLinkPanel`, per Mail über `useEmailInvite` — dieselben Bauteile
+wie in der Verwaltung), Anleitung (`GuideArticle` aus `guide-screen.tsx`, also
+derselbe Artikel wie `/anleitung`). Der Schritt steht in der Adresse
+(`?schritt=einladen`, `replaceState`), und die Seite schickt jeden auf `/`
+zurück, der dort nichts zu suchen hat: nicht angemeldet, schon in einem
+Hauskreis beim ersten Schritt, ohne Hauskreis oder ohne Admin-Recht bei den
+späteren. `created` überbrückt den Augenblick zwischen der Antwort auf das
+Gründen und dem frischen `/me`, in dem man scheinbar noch keinen Hauskreis hat.
 
-Ein **Einmal-Merker** und kein „schon gesehen": Das Gründen stellt ihn scharf
-(`armOwnerWelcome`), das Anzeigen verbraucht ihn (`dismiss`). `useLocalFlag`
-kann nur setzen und nie zurücknehmen — beides in dieselbe Bauart zu zwängen
-hieße, zwei Merker zu führen („soll noch" und „schon gehabt") und beim Lesen zu
-raten, welcher gemeint ist. Er steht trotzdem im `localStorage` und nicht bloß im
-Zustand: Zwischen Gründen und Ankommen liegt ein Seitenwechsel, und wer die App
-dazwischen zuklappt, soll den Hinweis trotzdem bekommen.
+**Die Einführung** (`features/onboarding/walkthrough/`) kommt danach, vor der
+App, und für alle, die neu in einen Hauskreis kommen. `IntroGate` ist die letzte
+Tür in `AuthGate`: Steht `me.introducedAt` auf `null`, liegt die Einführung als
+Portal über der App, und die App darunter ist `inert` — sie lädt schon, und am
+Ende blendet die Einführung über einer fertigen Seite aus. Die Hülle bleibt auch
+danach stehen (`display: contents`); wechselte sie zu einem Fragment, hängte
+React die ganze App neu ein. „Fertig" schreibt `POST /me/introduction` und setzt
+den Merker vorher im Cache (`useFinishIntroduction`) — ohne Rücknahme: Scheitert
+der Aufruf, kommt die Einführung beim nächsten Start eben noch einmal.
+
+- `slides.tsx` sagt, was erzählt wird und wem: sechs Seiten für alle (ohne
+  Gebetsbuddys fünf), vier mehr für Admins vor der letzten. Abgeschaltetes
+  (`hauskreis.features`) kommt nicht vor, Wochentag und Uhrzeit kommen aus dem
+  Termin-Rhythmus der Gruppe.
+- `illustrations.tsx` baut die Bilder aus den Bausteinen der App
+  (`DateBox`, `SpeechBubble`, `Avatar`, `GroupAvatar`) und spielt je Seite eine
+  kleine Szene, wenn sie kommt. Dauerhaft bewegt sich nur wenig;
+  `MotionConfig reducedMotion="user"` nimmt das weg.
+- `walkthrough.tsx` ist der Rahmen: Wisch über `onPan` mit den Schwellen aus
+  `swipe.ts` (gezogen wird nur das Bild), Pfeiltasten, Punkte zum Springen,
+  „Überspringen" oben rechts. Alle Texte liegen übereinander in einer Zelle,
+  damit die Knöpfe beim Blättern nicht springen. Am Rechner ist es eine Karte in
+  Telefongröße.
+
+In der Hilfe öffnet „Einführung ansehen" denselben Rahmen, ohne etwas zu
+speichern.
 
 Die **Verwaltung trägt einen Punkt**, bis man einmal drin war
 (`features/admin/use-unread-admin.ts`, wortgleich zu `use-unread-help.ts`).
