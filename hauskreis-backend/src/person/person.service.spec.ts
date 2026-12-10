@@ -1091,3 +1091,39 @@ describe('PersonService und die von selbst ausgefallenen Abende', () => {
     expect(reviveUpcoming).toHaveBeenCalledWith('hk-1');
   });
 });
+
+describe('PersonService.markIntroduced', () => {
+  it('hält fest, dass die Einführung hinter einem liegt', async () => {
+    const { service, person } = setup();
+    person.findUnique.mockResolvedValue({
+      id: 'p1',
+      keycloakUserId: 'kc-123',
+      acceptedAt: new Date('2026-01-01T00:00:00.000Z'),
+      introducedAt: null,
+    });
+
+    await service.markIntroduced(user);
+
+    // Die Version springt mit: `/me` trägt sie als ETag, und ein Gerät mit
+    // dem alten bekäme sonst `304` — und die Einführung ein zweites Mal.
+    expect(person.update).toHaveBeenCalledWith({
+      where: { id: 'p1' },
+      data: { introducedAt: expect.any(Date), version: { increment: 1 } },
+    });
+  });
+
+  /** Zwei Geräte, ein doppelter Tipp: Der erste Zeitpunkt bleibt. */
+  it('lässt einen schon gesetzten Zeitpunkt stehen', async () => {
+    const { service, person } = setup();
+    person.findUnique.mockResolvedValue({
+      id: 'p1',
+      keycloakUserId: 'kc-123',
+      acceptedAt: new Date('2026-01-01T00:00:00.000Z'),
+      introducedAt: new Date('2026-01-02T00:00:00.000Z'),
+    });
+
+    await service.markIntroduced(user);
+
+    expect(person.update).not.toHaveBeenCalled();
+  });
+});

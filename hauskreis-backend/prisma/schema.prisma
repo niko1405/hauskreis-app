@@ -318,6 +318,20 @@ model Person {
   /// Person angelegt wird. Gesetzt wird es in `resolveForUser` — der einzige
   /// Moment, in dem feststeht, dass wirklich jemand vor dem Bildschirm saß.
   acceptedAt          DateTime?  @map("accepted_at")
+  /// Wann diese Person die Einführung hinter sich hat — durchgeblättert oder
+  /// übersprungen, beides zählt. `null` heißt: Beim nächsten Öffnen kommt
+  /// zuerst der Walkthrough und dann die App.
+  ///
+  /// **An der Mitgliedschaft und nicht im Gerät.** Er gehört zum Beitreten,
+  /// nicht zum Gerät: Wer auf dem Telefon beitritt und am Rechner weitermacht,
+  /// soll ihn nicht ein zweites Mal sehen. Und weil eine Zeile eine
+  /// Mitgliedschaft ist, sieht ihn wieder, wer in einen anderen Hauskreis
+  /// umzieht — dort ist er neu.
+  ///
+  /// Getrennt von `acceptedAt`, weil das Ankommen beim Laden von `/me`
+  /// geschieht und der Walkthrough danach: Wer die App zwischen beidem
+  /// zuklappt, ist angekommen und hat ihn trotzdem noch vor sich.
+  introducedAt        DateTime?  @map("introduced_at")
   createdAt           DateTime   @default(now()) @map("created_at")
   /// Optimistic locking counter, see docs/conditional requests.
   version             Int        @default(0)

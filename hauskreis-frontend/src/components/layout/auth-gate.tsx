@@ -28,6 +28,7 @@ import { Button } from '@/components/ui/button';
 import { ErrorState } from '@/components/ui/states';
 import { useToast } from '@/components/ui/toast';
 import { NoHauskreisScreen } from '@/features/onboarding/no-hauskreis-screen';
+import { IntroGate } from '@/features/onboarding/walkthrough/intro-gate';
 
 export function AuthGate({ children }: { children: React.ReactNode }) {
   const auth = useAuth();
@@ -144,7 +145,8 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
     );
   }
 
-  return <>{children}</>;
+  // Wer neu im Hauskreis ist, bekommt vorher die Einführung.
+  return <IntroGate>{children}</IntroGate>;
 }
 
 /**

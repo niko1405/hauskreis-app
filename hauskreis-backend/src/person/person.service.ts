@@ -1047,6 +1047,31 @@ export class PersonService {
   }
 
   /**
+   * „Die Einführung liegt hinter mir" — durchgeblättert oder übersprungen.
+   *
+   * **Einmal und dann nie wieder überschrieben**: Der Zeitpunkt sagt, wann
+   * jemand angefangen hat, die App zu benutzen, und ein zweiter Aufruf — zwei
+   * Geräte, ein doppelter Tipp — soll daran nichts ändern. Deshalb auch ohne
+   * Vorbedingung: Es gibt keine Fassung, die man überschreiben könnte.
+   *
+   * Die Version springt trotzdem mit, weil `/me` sie als ETag trägt: Ein
+   * Gerät, das danach mit dem alten ETag fragt, bekäme sonst `304` und zeigte
+   * die Einführung ein zweites Mal.
+   */
+  async markIntroduced(user: AuthenticatedUser): Promise<void> {
+    const person = await this.resolveForUser(user);
+
+    if (person.introducedAt !== null) {
+      return;
+    }
+
+    await this.prisma.person.update({
+      where: { id: person.id },
+      data: { introducedAt: new Date(), version: { increment: 1 } },
+    });
+  }
+
+  /**
    * Die eigene E-Mail ändern — in Keycloak **und** hier.
    *
    * Keycloak zuerst: schlägt es dort fehl, ist nichts passiert. Schlägt

@@ -1,0 +1,161 @@
+'use client';
+
+/**
+ * Was die Einführung erzählt — und wem.
+ *
+ * **Das Wichtigste, nicht alles.** Jede Seite beantwortet eine Frage, die man
+ * in der ersten Woche hat: Wann ist der nächste Abend, was muss ich tun, wo
+ * stehen die Lieder, für wen bete ich. Was darüber hinausgeht, steht in der
+ * Hilfe — dorthin führt auch der Weg zurück in diese Einführung.
+ *
+ * **Admins bekommen vier Seiten mehr**, vor der letzten: Die Verwaltung ist
+ * der Ort, den nur sie haben, und das, was man dort einstellt, verändert die
+ * App für alle. Die letzte Seite bleibt für alle dieselbe — das eigene Profil,
+ * denn das betrifft jede:n.
+ *
+ * **Was die Gruppe abgeschaltet hat, kommt nicht vor** (`features`): Wer keine
+ * Gebetsbuddys hat, liest auch nicht davon, und das Testimony fehlt in den
+ * Aufzählungen, wie überall sonst in der App.
+ */
+import { useMe, useMeetingSchedule } from '@/lib/api/hooks';
+import { useHauskreis } from '@/lib/hauskreis/hauskreis-context';
+import {
+  GiftsArt,
+  MeetingArt,
+  MembersArt,
+  PrayerArt,
+  ProfileArt,
+  RolesArt,
+  ScheduleArt,
+  SongsArt,
+  SwitchesArt,
+  WelcomeArt,
+} from './illustrations';
+
+/** Der Verlauf hinter dem Bild — die Kopfverläufe der App, dazu einer für Admins. */
+export type Backdrop = 'home' | 'archive' | 'profile' | 'prayer' | 'admin';
+
+export type Slide = {
+  key: string;
+  backdrop: Backdrop;
+  /** Nur Admins sehen diese Seite — oben steht dann, warum. */
+  forAdmins?: boolean;
+  title: string;
+  text: string;
+  art: React.ReactNode;
+};
+
+/** Was die Gruppe eingestellt hat, solange es noch nicht geladen ist. */
+const FALLBACK_SCHEDULE = {
+  weekday: 2,
+  startTime: '18:00',
+  intervalWeeks: 1,
+  praiseEvenings: true,
+};
+
+export function useSlides(isAdmin: boolean): Slide[] {
+  const { me } = useMe();
+  const { hauskreis } = useHauskreis();
+  const schedule = useMeetingSchedule().data?.data ?? FALLBACK_SCHEDULE;
+
+  const features = hauskreis?.features;
+  const testimony = features?.testimony ?? true;
+  const prayerBuddies = features?.prayerBuddies ?? true;
+  const name = hauskreis?.name;
+
+  const members: Slide[] = [
+    {
+      key: 'willkommen',
+      backdrop: 'home',
+      title: name ? `Willkommen bei „${name}"` : 'Willkommen im Hauskreis',
+      text: 'Hier steht, was euren Hauskreis zusammenhält: wann ihr euch trefft, wer was übernimmt, was ihr singt und wofür ihr betet. In einer Minute weißt du, wo was steht.',
+      art: <WelcomeArt />,
+    },
+    {
+      key: 'termine',
+      backdrop: 'archive',
+      title: 'Sag zu, ab oder „weiß nicht"',
+      text: 'Unter „Termine" steht jeder Abend mit Ort, Uhrzeit und wer was macht. Antworten kannst du direkt am Termin, gern mit einem Satz dazu. Bist du länger weg, trag es im Profil als Abwesenheit ein — dann sagt die App für dich ab.',
+      art: <MeetingArt weekday={schedule.weekday} time={schedule.startTime} />,
+    },
+    {
+      key: 'aufgaben',
+      backdrop: 'profile',
+      title: 'Jede:r ist mal dran',
+      text: `Gastgeber, Thema, Musik${testimony ? ', Testimony' : ''} oder Snacks: Wer an einem Abend was macht, steht am Termin — und deins auf „Heute" unter „Deine Rollen". Die App schlägt vor, wer gerade am wenigsten zu tun hat, und erinnert dich rechtzeitig.`,
+      art: <RolesArt me={me} />,
+    },
+    {
+      key: 'lieder',
+      backdrop: 'home',
+      title: 'Lieder und Themen',
+      text: 'Schlag Lieder für einen Abend vor und stimm für die der anderen — das Musik-Team macht daraus die Setlist. Wer spielt, hinterlegt sich Text und Akkorde. Themen ziehen sich über mehrere Abende, und was war, steht im Archiv.',
+      art: <SongsArt />,
+    },
+    ...(prayerBuddies
+      ? [
+          {
+            key: 'gebet',
+            backdrop: 'prayer',
+            title: 'Füreinander beten',
+            text: 'Reihum bekommst du für ein paar Wochen Gebetsbuddys — unter „Gebet" steht, für wen du betest und wer für dich. Was dich gerade bewegt, teilst du am Abend als Gebetsanliegen.',
+            art: <PrayerArt me={me} />,
+          } satisfies Slide,
+        ]
+      : []),
+  ];
+
+  const admins: Slide[] = isAdmin
+    ? [
+        {
+          key: 'admin-mitglieder',
+          backdrop: 'admin',
+          forAdmins: true,
+          title: 'Du leitest den Hauskreis',
+          text: 'Dafür hast du die Verwaltung — im Profil, am Rechner in der Seitenspalte. Dort lädst du per Link oder Mail ein, machst andere zu Admins und nimmst jemanden aus der Gruppe.',
+          art: <MembersArt me={me} />,
+        },
+        {
+          key: 'admin-rhythmus',
+          backdrop: 'admin',
+          forAdmins: true,
+          title: 'Wann ihr euch trefft',
+          text: `Stell Wochentag, Uhrzeit und Abstand ein — die App legt die Abende dann selbst an, immer sieben im Voraus${schedule.praiseEvenings ? ', den letzten im Monat als Lobpreisabend' : ''}. Führt ihr euren Kalender lieber selbst, schaltest du das ab.`,
+          art: (
+            <ScheduleArt
+              weekday={schedule.weekday}
+              time={schedule.startTime}
+              intervalWeeks={schedule.intervalWeeks}
+              praiseEvenings={schedule.praiseEvenings}
+            />
+          ),
+        },
+        {
+          key: 'admin-bausteine',
+          backdrop: 'admin',
+          forAdmins: true,
+          title: 'Was ihr benutzt',
+          text: `Nicht jeder Hauskreis will alles. Gebetsbuddys, den Actionstep der Woche${testimony ? ', das Testimony' : ''} und die Lobpreisabende schaltest du ab, wenn ihr sie nicht braucht — und Snacks nimmst du dazu, wenn bei euch jemand mitbringt.`,
+          art: <SwitchesArt testimony={testimony} />,
+        },
+        {
+          key: 'admin-geburtstage',
+          backdrop: 'admin',
+          forAdmins: true,
+          title: 'Geburtstage und Gastgeber',
+          text: 'Auf Wunsch teilt die App reihum ein, wer welches Geschenk besorgt. Und du legst fest, wie oft welche Wohnung als Gastgeber vorgeschlagen wird. In der Verwaltung gilt alles erst, wenn du unten auf „Speichern" drückst.',
+          art: <GiftsArt />,
+        },
+      ]
+    : [];
+
+  const last: Slide = {
+    key: 'profil',
+    backdrop: 'profile',
+    title: 'Zum Schluss: dein Profil',
+    text: 'Trag deinen Geburtstag ein, ob du ein Instrument spielst und ob ihr euch bei dir treffen könnt. Und schalte die Benachrichtigungen an — auf dem iPhone, sobald die App auf dem Home-Bildschirm liegt.',
+    art: <ProfileArt me={me} />,
+  };
+
+  return [...members, ...admins, last];
+}

@@ -1508,6 +1508,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/me/introduction': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['MeController_markIntroduced'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/me/invitations': {
     parameters: {
       query?: never;
@@ -1830,6 +1846,8 @@ export interface components {
       /** Format: date-time */
       createdAt: string;
       version: number;
+      /** Format: date-time */
+      introducedAt: string | null;
     };
     InviteLinkStateResponseDto: {
       link: {
@@ -13132,6 +13150,51 @@ export interface operations {
     requestBody?: never;
     responses: {
       /** @description Gelöscht, kein Inhalt */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Nicht angemeldet */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorDto'];
+        };
+      };
+      /** @description Angemeldet, aber ohne das nötige Recht */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorDto'];
+        };
+      };
+      /** @description Nicht vorhanden */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorDto'];
+        };
+      };
+    };
+  };
+  MeController_markIntroduced: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Erledigt — auch beim zweiten Mal */
       204: {
         headers: {
           [name: string]: unknown;
