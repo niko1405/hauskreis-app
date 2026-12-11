@@ -16,24 +16,21 @@ import {
   Shield,
 } from 'lucide-react';
 import { HauskreisCard } from './hauskreis-card';
-import { useEffect, useState } from 'react';
 import { useAuth } from 'react-oidc-context';
 import { ScreenHeader } from '@/components/layout/screen-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, SectionTitle } from '@/components/ui/card';
-import { Field, TextInput } from '@/components/ui/field';
 import { SwitchRow } from '@/components/ui/switch';
 import {
   CardSkeleton,
   ConflictBanner,
   ErrorState,
 } from '@/components/ui/states';
-import { useToast } from '@/components/ui/toast';
-import { useUnsavedGuard } from '@/components/ui/unsaved';
 import { useMe, usePerson, useUpdatePerson } from '@/lib/api/hooks';
 import { useHeaderPreference } from '@/lib/header-preference';
 import { useHauskreis } from '@/lib/hauskreis/hauskreis-context';
+import { AboutYou } from './about-you';
 import { AbsencesCard } from './absences-card';
 import { AppCard } from './app-card';
 import { AppearanceCard } from './appearance-card';
@@ -75,39 +72,10 @@ function Loaded({ personId }: { personId: string }) {
   const hauskreis = useHauskreis();
   const person = usePerson(personId);
   const update = useUpdatePerson(personId);
-  const toast = useToast();
   const header = useHeaderPreference();
   const { unread: adminUnread } = useUnreadAdmin();
 
   const current = person.data?.data;
-
-  const [name, setName] = useState('');
-  const [birthdate, setBirthdate] = useState('');
-
-  // Den Serverstand übernehmen, sobald er da ist — und nach jedem Speichern.
-  // **Je Feld** und nicht am ganzen Datensatz: Die Schalter darunter
-  // schreiben sofort, und jede ihrer Antworten ist ein neuer Datensatz. Hinge
-  // das hier daran, löschte das Umlegen eines Schalters einen halb getippten
-  // Namen.
-  const serverName = current?.name;
-  const serverBirthdate = current?.birthdate;
-  useEffect(() => {
-    if (serverName !== undefined) setName(serverName);
-  }, [serverName]);
-  useEffect(() => {
-    if (serverBirthdate !== undefined) setBirthdate(serverBirthdate ?? '');
-  }, [serverBirthdate]);
-
-  // Steht vor dem vorzeitigen Aussteigen, weil `useUnsavedGuard` ein Hook ist
-  // und Hooks nicht hinter einem `return` stehen dürfen. Ohne Serverstand gibt
-  // es ohnehin nichts, wovon etwas abweichen könnte. Die Schalter zählen nicht:
-  // An ihnen gibt es nichts Ungespeichertes.
-  const dirty =
-    current !== undefined &&
-    (name !== current.name || birthdate !== (current.birthdate ?? ''));
-
-  // Solange das gilt, fragt jeder Link nach, bevor er von hier wegführt.
-  useUnsavedGuard(dirty);
 
   if (person.isLoading || !current) {
     return (
@@ -116,18 +84,6 @@ function Loaded({ personId }: { personId: string }) {
       </div>
     );
   }
-
-  const save = () => {
-    update.mutate(
-      {
-        name,
-        ...(birthdate === '' ? {} : { birthdate }),
-      },
-      {
-        onSuccess: () => toast.success('Gespeichert.'),
-      },
-    );
-  };
 
   /**
    * Was ein Schalter gerade zeigt: während er schreibt den neuen Stand, sonst
@@ -164,34 +120,40 @@ function Loaded({ personId }: { personId: string }) {
           <ConflictBanner onResolve={update.resolveConflict} />
         )}
 
-        <Card>
+        {/* Eine Visitenkarte: links Bild, Name und Adresse, rechts die
+            Abzeichen untereinander. Unter dem Namen standen sie zu dritt im
+            selben Block und drückten alles zusammen; rechts haben Name und
+            Adresse die Breite für sich. */}
+        <Card className="rounded-[24px] p-4">
           <div className="flex items-center gap-4">
             <PhotoPicker person={current} />
-            <div className="min-w-0">
-              <p className="truncate font-serif text-xl font-bold text-stone-900">
+            <div className="min-w-0 flex-1">
+              <p className="truncate font-serif text-xl leading-tight font-bold text-stone-900">
                 {current.name}
               </p>
-              <p className="truncate text-xs text-stone-400">{current.email}</p>
-              <div className="mt-1.5 flex flex-wrap gap-1.5">
-                {me.isAdmin && (
-                  <Badge variant="terracotta">
-                    <Shield size={11} />
-                    Admin
-                  </Badge>
-                )}
-                {current.playsInstrument && (
-                  <Badge variant="success">
-                    <Guitar size={11} />
-                    Instrument
-                  </Badge>
-                )}
-                {!current.canHost && (
-                  <Badge>
-                    <Ban size={11} />
-                    hostet nicht
-                  </Badge>
-                )}
-              </div>
+              <p className="mt-0.5 truncate text-xs text-stone-400">
+                {current.email}
+              </p>
+            </div>
+            <div className="flex shrink-0 flex-col items-end gap-1.5 empty:hidden">
+              {me.isAdmin && (
+                <Badge variant="terracotta">
+                  <Shield size={11} />
+                  Admin
+                </Badge>
+              )}
+              {current.playsInstrument && (
+                <Badge variant="success">
+                  <Guitar size={11} />
+                  Instrument
+                </Badge>
+              )}
+              {!current.canHost && (
+                <Badge>
+                  <Ban size={11} />
+                  hostet nicht
+                </Badge>
+              )}
             </div>
           </div>
         </Card>
@@ -213,45 +175,14 @@ function Loaded({ personId }: { personId: string }) {
 
         {/* „Deine Angaben" waren eine Karte: zwei Felder, vier Haken und ein
             Speichern-Knopf für alles. Es sind aber zwei Sorten — wer du bist,
-            und wofür die App dich vorschlägt. Die erste tippt man und
-            speichert sie, die zweite legt man um, und sie gilt. */}
+            und wofür die App dich vorschlägt. Das Erste sagt man der Gruppe,
+            als Satz zum Ausfüllen (`about-you.tsx`); das Zweite legt man um,
+            und es gilt. */}
         <section>
-          <SectionTitle>Über dich</SectionTitle>
-          <Card className="space-y-4">
-            <Field label="Anzeigename">
-              <TextInput
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-              />
-            </Field>
-
-            {/* Der Anmeldename gehört zur Anmeldung und nicht zu den Angaben
-                über einen selbst — er steht unter „Konto", direkt über der
-                E-Mail. */}
-
-            <Field
-              label="Geburtstag"
-              hint="Nützlich für die Geschenke-Planung."
-            >
-              <TextInput
-                type="date"
-                value={birthdate}
-                onChange={(event) => setBirthdate(event.target.value)}
-              />
-            </Field>
-
-            {/* Nur, wenn es etwas zu speichern gibt. Ein Knopf, der dauerhaft
-                ausgegraut dasteht, fragt nach einer Erklärung. */}
-            {dirty && (
-              <Button
-                className="w-full"
-                loading={update.isPending}
-                onClick={save}
-              >
-                Speichern
-              </Button>
-            )}
-          </Card>
+          <SectionTitle info="Tippe auf eine Lücke, um sie zu ändern. Dein Geburtstag steht im Kalender der Gruppe und zählt für die Geschenke-Reihe.">
+            Über dich
+          </SectionTitle>
+          <AboutYou person={current} />
         </section>
 
         {/* Unter jedem Schalter steht, was er **gerade** bewirkt — nicht eine
