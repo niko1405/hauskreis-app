@@ -26,7 +26,6 @@ import { Pencil } from 'lucide-react';
 import { useState } from 'react';
 import { BackButton } from '@/components/layout/back-button';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { Field, TextArea, TextInput } from '@/components/ui/field';
 import { Sheet } from '@/components/ui/sheet';
 import {
@@ -39,7 +38,7 @@ import { cn } from '@/lib/cn';
 import { useUpdateHauskreis } from '@/lib/api/hooks';
 import { useReady } from '@/lib/use-ready';
 import { useGroupData } from './group-data';
-import { GroupPhotoPicker } from './group-photo-picker';
+import { GroupIdentity } from './group-identity';
 import { IdeasCard } from './ideas-card';
 import { MembersCard } from './members-card';
 import type { Hauskreis } from '@/lib/api/types';
@@ -91,8 +90,11 @@ export function GroupScreen() {
 
       {ready && hauskreis && (
         <>
-          <div className={cn('space-y-6', reveal)}>
-            <Identity hauskreis={hauskreis} />
+          <div className={cn('space-y-8', reveal)}>
+            <GroupIdentity
+              hauskreis={hauskreis}
+              onEdit={() => setEditing(true)}
+            />
 
             <IdeasCard />
 
@@ -120,33 +122,6 @@ export function GroupScreen() {
         </>
       )}
     </div>
-  );
-}
-
-/** Bild, Name, Beschreibung — zum Lesen. */
-function Identity({ hauskreis }: { hauskreis: Hauskreis }) {
-  return (
-    <>
-      {/* Bild und Name mittig übereinander statt nebeneinander: Das ist
-          kein Listeneintrag, sondern die Titelseite der Gruppe. */}
-      <header className="flex flex-col items-center gap-4 text-center">
-        <GroupPhotoPicker hasPhoto={hauskreis.photoUpdatedAt !== null} />
-        <h1 className="w-full font-serif text-2xl font-bold text-stone-800">
-          {hauskreis.name}
-        </h1>
-      </header>
-
-      <Card>
-        <p
-          className={cn(
-            'text-sm leading-relaxed whitespace-pre-line',
-            hauskreis.description ? 'text-stone-700' : 'text-stone-400 italic',
-          )}
-        >
-          {hauskreis.description ?? 'Noch nichts geschrieben — wer seid ihr?'}
-        </p>
-      </Card>
-    </>
   );
 }
 

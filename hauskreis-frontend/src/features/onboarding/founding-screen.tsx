@@ -11,8 +11,9 @@
  *
  * 1. **Gründen** — Name und Beschreibung, dieselben Felder wie später auf dem
  *    Gruppen-Bildschirm.
- * 2. **Einladen** — per Link oder per Mail. Der Hauskreis steht da schon, und
- *    das sagt der Schritt ganz oben: Wer hier abbricht, hat trotzdem einen.
+ * 2. **Einladen** — ein Link zum Teilen, darunter leise die Mail. Der
+ *    Hauskreis steht da schon, und das sagt der Schritt ganz oben: Wer hier
+ *    abbricht, hat trotzdem einen.
  * 3. **Anleitung** — das Blatt zum Weiterschicken, gleich zum Speichern.
  *
  * Beide späteren Schritte lassen sich überspringen, und beide sagen, wo es sie
@@ -29,33 +30,42 @@
  * in einem Hauskreis" antwortet. „Zurück" führt aus dem Ablauf hinaus, nicht
  * durch seine Schritte — der erste ist nach dem Gründen nicht mehr zu haben.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowLeft,
   Check,
+  Copy,
   FileText,
   HousePlus,
   Link2,
   Mail,
   Send,
+  Share2,
   Shield,
 } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from 'react-oidc-context';
 import { FullScreen } from '@/components/layout/full-screen';
-import { GroupAvatar } from '@/components/layout/group-avatar';
-import { Button, IconButton } from '@/components/ui/button';
+import { Button, IconButton, PRESSABLE } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Field, TextArea, TextInput } from '@/components/ui/field';
-import { InfoTip } from '@/components/ui/info-tip';
-import { Segmented } from '@/components/ui/segmented';
-import { InviteLinkPanel } from '@/features/admin/invite-link-panel';
+import { ErrorState, Skeleton } from '@/components/ui/states';
+import { useInviteLinkSharing } from '@/features/admin/invite-link-panel';
 import { useEmailInvite } from '@/features/admin/use-email-invite';
+import { GroupIdentity } from '@/features/group/group-identity';
 import { GuideArticle, PrintGuideButton } from '@/features/help/guide-screen';
-import { useCreateHauskreis, useMe } from '@/lib/api/hooks';
+import {
+  useCreateHauskreis,
+  useInviteLink,
+  useMe,
+  useReplaceInviteLink,
+} from '@/lib/api/hooks';
+import type { InviteLink } from '@/lib/api/types';
 import { useSessionRestore } from '@/lib/auth/use-session-restore';
 import { cn } from '@/lib/cn';
+import { formatTimestamp } from '@/lib/date';
 import { useHauskreis } from '@/lib/hauskreis/hauskreis-context';
 import { SPRING_POP } from '@/lib/motion';
 
@@ -352,8 +362,27 @@ function NameStep({ onCreated }: { onCreated: () => void }) {
 
 // ── 2. Einladen ─────────────────────────────────────────────────────────────
 
+/**
+ * Einladen, so knapp wie möglich: **ein** Knopf, der zählt.
+ *
+ * Hier stand vorher dasselbe Sheet wie in der Verwaltung — „Per Link | Per
+ * E-Mail", die Laufzeit in drei Stufen, Erstellen, Teilen, Kopieren,
+ * Erneuern, Abschalten und darunter „Weiter". Für jemanden, der gerade
+ * gegründet hat, ist das eine Wand aus Knöpfen. Übrig bleibt der übliche Weg:
+ * ein Link mit der Vorgabe von sieben Tagen und ein Knopf, der ihn teilt. Die
+ * Mail ist der leise zweite Weg darunter, und alles Feinere — Laufzeit,
+ * Erneuern, Rollen — steht in der Verwaltung.
+ *
+ * Unten steht „Überspringen", solange noch niemand eingeladen ist, und
+ * „Weiter", sobald es so weit ist: Bis dahin ist der Link die Hauptsache.
+ */
 function InviteStep({ onNext }: { onNext: () => void }) {
-  const [mode, setMode] = useState<'link' | 'email'>('link');
+  const state = useInviteLink();
+  const [invited, setInvited] = useState<string[]>([]);
+
+  const link = state.data?.link ?? null;
+  const linkActive = link !== null && new Date(link.expiresAt) > new Date();
+  const started = linkActive || invited.length > 0;
 
   return (
     <>
@@ -368,27 +397,33 @@ function InviteStep({ onNext }: { onNext: () => void }) {
           öffnet, ist dabei.
         </p>
 
-        <Card className="space-y-5">
-          {/* Dieselbe Wahl wie im Einladen-Sheet der Verwaltung: der Link
-              zuerst, er ist der übliche Weg. */}
-          <Segmented
-            equal
-            size="lg"
-            look="raised"
-            shape="soft"
-            surface="inset"
-            labels="always"
-            label="Wie einladen"
-            value={mode}
-            onChange={setMode}
-            options={[
-              { value: 'link', label: 'Per Link', icon: <Link2 size={16} /> },
-              { value: 'email', label: 'Per E-Mail', icon: <Mail size={16} /> },
-            ]}
-          />
-          <div key={mode} className="animate-panel-in">
-            {mode === 'link' ? <InviteLinkPanel /> : <EmailInvite />}
+        <Card className="space-y-4">
+          {state.isLoading ? (
+            <Skeleton className="h-12 w-full" />
+          ) : state.error ? (
+            <ErrorState
+              error={state.error}
+              onRetry={() => void state.refetch()}
+            />
+          ) : linkActive ? (
+            <SharedLink link={link} />
+          ) : (
+            <CreateLink />
+          )}
+
+          <div
+            aria-hidden
+            className="flex items-center gap-3 text-[11px] font-semibold tracking-wider text-stone-400 uppercase"
+          >
+            <span className="h-px flex-1 bg-line" />
+            oder
+            <span className="h-px flex-1 bg-line" />
           </div>
+
+          <EmailInvite
+            invited={invited}
+            onInvited={(email) => setInvited((list) => [...list, email])}
+          />
         </Card>
       </section>
 
@@ -397,137 +432,175 @@ function InviteStep({ onNext }: { onNext: () => void }) {
         „Mitglieder".
       </LaterHint>
 
-      <Button size="lg" className="mt-6 w-full" onClick={onNext}>
-        Weiter
+      <Button
+        size="lg"
+        variant={started ? 'primary' : 'outline'}
+        className="mt-6 w-full"
+        onClick={onNext}
+      >
+        {started ? 'Weiter' : 'Überspringen'}
       </Button>
     </>
   );
 }
 
-/**
- * „Er steht." Bevor es ums Einladen geht, sagt der Schritt, was schon passiert
- * ist — wer hier aufhört, hat trotzdem einen Hauskreis, und das soll man
- * sehen und nicht erst glauben.
- *
- * Der Haken springt herein, ein Ring läuft von ihm weg; darunter die Gruppe,
- * wie sie ab jetzt heißt — mit Bild, Name und Beschreibung, so wie sie die
- * anderen gleich sehen.
- */
-function CreatedHero() {
-  const { hauskreis } = useHauskreis();
+/** Noch kein Link: ein Knopf und ein Satz, was er tut. */
+function CreateLink() {
+  const replace = useReplaceInviteLink();
 
   return (
-    <div className="text-center">
-      <div className="relative mx-auto mb-4 size-16">
-        <motion.span
-          aria-hidden
-          className="absolute inset-0 rounded-full bg-success/25"
-          initial={{ scale: 0.6, opacity: 0.8 }}
-          animate={{ scale: 1.9, opacity: 0 }}
-          transition={{ duration: 1.1, ease: 'easeOut', delay: 0.15 }}
-        />
-        <motion.span
-          className="relative flex size-16 items-center justify-center rounded-full bg-success text-white shadow-[0_10px_24px_-10px_var(--color-success)]"
-          initial={{ scale: 0.3, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          transition={{ type: 'spring', damping: 14, stiffness: 260 }}
-        >
-          <Check size={30} strokeWidth={3} />
-        </motion.span>
-      </div>
-
-      <motion.div
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.2, duration: 0.4, ease: [0.32, 0.72, 0, 1] }}
+    <div>
+      <Button
+        size="lg"
+        className="w-full shadow-[0_10px_24px_-12px_var(--color-terracotta-500)]"
+        loading={replace.isPending}
+        onClick={() => replace.mutate(7)}
       >
-        <p className="text-xs font-bold tracking-widest text-success uppercase">
-          Gegründet
-        </p>
-        <Card className="mt-3 flex items-center gap-3 p-4 text-left">
-          <GroupAvatar size="lg" />
-          <div className="min-w-0">
-            <p className="truncate font-serif text-xl font-bold text-stone-900">
-              {hauskreis?.name}
-            </p>
-            <p className="line-clamp-2 text-xs leading-relaxed text-stone-500">
-              {hauskreis?.description ?? 'Du bist Admin — und bisher allein.'}
-            </p>
-          </div>
-        </Card>
-      </motion.div>
+        <Link2 size={17} />
+        Einladungslink erstellen
+      </Button>
+      <p className="mt-2 text-center text-[11px] leading-relaxed text-stone-400">
+        Gilt sieben Tage. Wer ihn öffnet, ist als Mitglied dabei.
+      </p>
     </div>
   );
 }
 
 /**
- * Per Mail einladen — knapper als in der Verwaltung: Wer gerade gegründet
- * hat, hat noch niemanden, der „schon einmal dabei" gewesen sein könnte.
+ * Der Link steht: die Adresse in einer Zeile und **ein** Knopf, der sie
+ * weitergibt. Auf dem Telefon ist das „Teilen" (Kopieren steckt als Symbol
+ * in der Zeile), am Rechner gleich „Kopieren".
+ */
+function SharedLink({ link }: { link: InviteLink }) {
+  const { url, canShare, share, copy } = useInviteLinkSharing(link);
+
+  return (
+    <div className="space-y-3">
+      <div>
+        <div className="flex items-center gap-2 rounded-xl border border-line bg-shell py-1 pr-1 pl-3">
+          <Link2
+            size={14}
+            aria-hidden
+            className="shrink-0 text-terracotta-500"
+          />
+          <span className="min-w-0 flex-1 truncate font-mono text-xs text-stone-700 select-all">
+            {url}
+          </span>
+          {canShare && (
+            <IconButton label="Link kopieren" onClick={() => void copy()}>
+              <Copy size={15} />
+            </IconButton>
+          )}
+        </div>
+        <p className="mt-1.5 px-1 text-[11px] text-stone-400">
+          Gilt bis {formatTimestamp(link.expiresAt)}
+          {link.joinCount > 0 && ` · ${link.joinCount}× benutzt`}
+        </p>
+      </div>
+
+      {canShare ? (
+        <Button
+          variant="secondary"
+          className="w-full"
+          onClick={() => void share()}
+        >
+          <Share2 size={15} />
+          Link teilen
+        </Button>
+      ) : (
+        <Button
+          variant="secondary"
+          className="w-full"
+          onClick={() => void copy()}
+        >
+          <Copy size={15} />
+          Link kopieren
+        </Button>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Per Mail einladen — zugeklappt eine Zeile, aufgeklappt ein Feld mit
+ * Senden-Knopf daneben. Eingeladen wird als Mitglied: Wer gerade gegründet
+ * hat, wählt hier keine Rollen; Admin-Rechte vergibt er in der Verwaltung.
  * Wer eingeladen ist, steht darunter; das Feld leert sich für die nächste
  * Adresse.
  */
-function EmailInvite() {
+function EmailInvite({
+  invited,
+  onInvited,
+}: {
+  invited: string[];
+  onInvited: (email: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
   const [email, setEmail] = useState('');
-  const [role, setRole] = useState<'member' | 'admin'>('member');
-  const [invited, setInvited] = useState<string[]>([]);
   const invite = useEmailInvite();
+  const field = useRef<HTMLInputElement>(null);
 
   const address = email.trim();
 
   const submit = () => {
     if (address === '') return;
-    invite.send({ email: address, role }, (sent) => {
-      setInvited((list) => [...list, sent]);
+    invite.send({ email: address, role: 'member' }, (sent) => {
+      onInvited(sent);
       setEmail('');
     });
   };
 
-  return (
-    <div className="space-y-4">
-      <Field
-        label="E-Mail"
-        info="Mehr braucht es nicht: Name und Nutzername wählt die Person beim Aktivieren ihres Kontos selbst."
+  // Aufklappen und tippen in einem Tipp: iOS öffnet die Tastatur nur, wenn
+  // der Fokus noch in der Geste gesetzt wird — also das Feld synchron
+  // zeichnen und gleich fokussieren, wie die Suche im Archiv.
+  const expand = () => {
+    flushSync(() => setOpen(true));
+    field.current?.focus();
+  };
+
+  if (!open) {
+    return (
+      <button
+        type="button"
+        onClick={expand}
+        className={cn(
+          'mx-auto flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-semibold text-stone-600 hover:bg-stone-100',
+          PRESSABLE,
+        )}
       >
+        <Mail size={15} className="text-terracotta-500" />
+        Per E-Mail einladen
+      </button>
+    );
+  }
+
+  return (
+    <div className="animate-panel-in space-y-3">
+      <div className="flex gap-2">
         <TextInput
+          ref={field}
           type="email"
           autoComplete="off"
+          enterKeyHint="send"
           value={email}
-          placeholder="anna@example.org"
+          placeholder="E-Mail-Adresse"
+          aria-label="E-Mail-Adresse"
           onChange={(event) => setEmail(event.target.value)}
           onKeyDown={(event) => event.key === 'Enter' && submit()}
         />
-      </Field>
-
-      <div>
-        <p className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-stone-500">
-          Rolle
-          <InfoTip label="Rolle">
-            Admins dürfen einladen, entfernen, Rechte vergeben und alles in der
-            Verwaltung einstellen. Ändern lässt es sich jederzeit.
-          </InfoTip>
-        </p>
-        <Segmented
-          fill
-          size="sm"
-          label="Rolle"
-          value={role}
-          onChange={setRole}
-          options={[
-            { value: 'member', label: 'Mitglied' },
-            { value: 'admin', label: 'Admin' },
-          ]}
-        />
+        <Button
+          aria-label="Einladung senden"
+          className="shrink-0"
+          disabled={address === ''}
+          loading={invite.isPending}
+          onClick={submit}
+        >
+          <Send size={15} />
+        </Button>
       </div>
-
-      <Button
-        className="w-full"
-        disabled={address === ''}
-        loading={invite.isPending}
-        onClick={submit}
-      >
-        <Send size={14} />
-        Einladen
-      </Button>
+      <p className="px-1 text-[11px] leading-relaxed text-stone-400">
+        Die Person bekommt eine Mail und kommt als Mitglied dazu.
+      </p>
 
       {invited.length > 0 && (
         <ul className="space-y-1.5 border-t border-line pt-3">
@@ -546,6 +619,56 @@ function EmailInvite() {
           ))}
         </ul>
       )}
+    </div>
+  );
+}
+
+/**
+ * „Er steht." Bevor es ums Einladen geht, sagt der Schritt, was schon passiert
+ * ist — wer hier aufhört, hat trotzdem einen Hauskreis, und das soll man
+ * sehen und nicht erst glauben.
+ *
+ * Darunter steht die Gruppe so, wie sie auf ihrem eigenen Bildschirm steht
+ * (`GroupIdentity`) — Bild, Name, Beschreibung —, denn so sehen sie die
+ * anderen gleich. Das Bild lässt sich hier schon setzen: Man ist ohnehin
+ * gerade bei ihr. „Gegründet" springt als Pille herein, statt als großer
+ * Haken: Die Hauptsache dieses Kopfs ist die Gruppe, nicht der Vorgang.
+ */
+function CreatedHero() {
+  const { hauskreis } = useHauskreis();
+
+  return (
+    <div className="text-center">
+      <motion.p
+        className="mb-5 inline-flex items-center gap-1.5 rounded-full bg-success/10 px-3 py-1 text-[11px] font-bold tracking-widest text-success uppercase ring-1 ring-success/30"
+        initial={{ scale: 0.6, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        transition={{ type: 'spring', damping: 14, stiffness: 260 }}
+      >
+        <Check size={13} strokeWidth={3} />
+        Gegründet
+      </motion.p>
+
+      <motion.div
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.15, duration: 0.4, ease: [0.32, 0.72, 0, 1] }}
+      >
+        {hauskreis ? (
+          <GroupIdentity
+            hauskreis={hauskreis}
+            empty={
+              <p className="-mt-2 text-sm text-stone-500">
+                Du bist Admin — und bisher allein.
+              </p>
+            }
+          />
+        ) : (
+          // Der Augenblick, bevor die Liste der Hauskreise nachgeladen ist:
+          // eine Fläche in der Größe des Bilds, damit darunter nichts springt.
+          <div className="mx-auto size-32 animate-pulse rounded-full bg-stone-100" />
+        )}
+      </motion.div>
     </div>
   );
 }

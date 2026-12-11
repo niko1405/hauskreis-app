@@ -8,7 +8,7 @@
  * Die Einstellungen sind Entwurf, bis der Balken unten sie schreibt
  * (`admin-draft.tsx`); die Läufe sind Aktionen und wirken sofort.
  */
-import { Play } from 'lucide-react';
+import { CalendarPlus, Play } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, SectionTitle } from '@/components/ui/card';
@@ -21,6 +21,7 @@ import { useToast } from '@/components/ui/toast';
 import { errorMessage } from '@/lib/api/errors';
 import {
   useGenerateMeetings,
+  useHome,
   useMeetingSchedule,
   usePlanPrayerBuddyRounds,
   useRepairPrayerBuddyRound,
@@ -206,8 +207,7 @@ function ScheduleSettings({ between }: { between?: React.ReactNode }) {
             info={
               <>
                 Aus heißt: Ihr legt eure Termine selbst an. Was schon im
-                Kalender steht, bleibt stehen, und auch „Termine vorausplanen“
-                unter Läufe legt dann nichts an.
+                Kalender steht, bleibt stehen.
               </>
             }
             checked={value.autoGenerate}
@@ -323,6 +323,8 @@ function ScheduleSettings({ between }: { between?: React.ReactNode }) {
                   onChange={(next) => set({ snackSlot: next })}
                 />
               </div>
+
+              <GenerateMeetings unsaved={changes.length > 0} />
             </>
           )}
 
@@ -384,6 +386,111 @@ function ScheduleSettings({ between }: { between?: React.ReactNode }) {
         </Card>
       </section>
     </>
+  );
+}
+
+/**
+ * „Termine jetzt anlegen" — unten im Termin-Rhythmus und nicht unter den
+ * Läufen am Ende der Seite.
+ *
+ * **Weil man ihn genau hier sucht**: Wer gerade gegründet hat, stellt
+ * Wochentag und Uhrzeit ein und will dann die ersten Abende sehen, nicht bis
+ * morgen warten. Am Ende der Seite, zwischen „Verwaiste Orte wegräumen" und
+ * „Abwesenheiten abgleichen", fand ihn niemand. Steht noch gar kein Termin im
+ * Kalender (laut „Heute"), ist er hervorgehoben: Dann ist er der nächste
+ * Schritt, sonst ein Knopf für „nicht bis heute Nacht warten".
+ *
+ * **Gesperrt, solange der Rhythmus ungespeichert ist.** Der Lauf liest den
+ * gespeicherten Stand — wer Dienstag auf Mittwoch stellt und gleich anlegt,
+ * bekäme sieben Dienstage. Der Satz darunter sagt das, statt still das
+ * Falsche zu tun.
+ */
+function GenerateMeetings({ unsaved }: { unsaved: boolean }) {
+  const generate = useGenerateMeetings();
+  const home = useHome();
+  const toast = useToast();
+
+  const empty =
+    home.data !== undefined &&
+    home.data.currentMeeting === null &&
+    home.data.nextMeeting === null;
+
+  const run = () =>
+    generate.mutate(undefined, {
+      onSuccess: (r) =>
+        toast.success(
+          r.created > 0
+            ? `${r.created} ${r.created === 1 ? 'Termin' : 'Termine'} angelegt${r.skipped > 0 ? `, ${r.skipped} übersprungen` : ''}.`
+            : 'Es standen schon alle — nichts angelegt.',
+        ),
+      onError: (error) => toast.error(errorMessage(error)),
+    });
+
+  const hint = unsaved
+    ? 'Erst speichern — sonst entstehen sie nach dem alten Rhythmus.'
+    : undefined;
+
+  if (empty) {
+    return (
+      <div className="rounded-md border border-terracotta-500/30 bg-terracotta-50 p-4">
+        <p className="flex items-center gap-2 text-sm font-bold text-stone-800">
+          <CalendarPlus size={16} className="text-terracotta-500" />
+          Noch keine Termine im Kalender
+        </p>
+        <p className="mt-1 text-xs leading-relaxed text-stone-500">
+          Stimmt der Rhythmus, leg die ersten sieben gleich an. Sonst macht die
+          App das heute Nacht um 3 Uhr.
+        </p>
+        <Button
+          className="mt-3 w-full"
+          disabled={unsaved}
+          loading={generate.isPending}
+          onClick={run}
+        >
+          <CalendarPlus size={15} />
+          Erste Termine anlegen
+        </Button>
+        {hint && (
+          <p className="mt-2 text-[11px] leading-relaxed font-semibold text-terracotta-600">
+            {hint}
+          </p>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex items-center gap-3 rounded-md border border-line p-3">
+      <div className="min-w-0 flex-1">
+        <p className="flex items-center gap-1.5 text-sm font-bold text-stone-800">
+          Termine jetzt anlegen
+          <InfoTip label="Termine jetzt anlegen">
+            Die App legt jede Nacht um 3 Uhr Abende an, bis sieben im Voraus
+            stehen. Der Knopf macht dasselbe sofort — etwa direkt nach einer
+            Änderung am Rhythmus. Was schon steht, bleibt, wie es ist.
+          </InfoTip>
+        </p>
+        <p
+          className={
+            hint
+              ? 'text-[11px] leading-relaxed font-semibold text-terracotta-600'
+              : 'text-[11px] leading-relaxed text-stone-400'
+          }
+        >
+          {hint ?? 'Bis sieben im Voraus stehen — sonst heute Nacht.'}
+        </p>
+      </div>
+      <Button
+        variant="secondary"
+        size="sm"
+        disabled={unsaved}
+        loading={generate.isPending}
+        onClick={run}
+      >
+        <Play size={12} />
+        Los
+      </Button>
+    </div>
   );
 }
 
@@ -535,8 +642,7 @@ function JobsCard() {
   // Nur Läufe, die etwas anlegen oder aufräumen. Erinnerungen gibt es hier
   // bewusst nicht: Sie verschickt der Server um neun ohnehin, und ein Knopf
   // dafür wäre nur eine Gelegenheit, der Gruppe versehentlich etwas zu
-  // schicken.
-  const generate = useGenerateMeetings();
+  // schicken. Termine anlegen steht im Termin-Rhythmus (`GenerateMeetings`).
   const planRounds = usePlanPrayerBuddyRounds();
   const repairRound = useRepairPrayerBuddyRound();
   const syncAbsences = useSyncAbsences();
@@ -545,18 +651,6 @@ function JobsCard() {
   const fail = (error: unknown) => toast.error(errorMessage(error));
 
   const jobs: Job[] = [
-    {
-      label: 'Termine vorausplanen',
-      hint: 'Legt Abende an, bis sieben im Voraus stehen.',
-      info: 'Läuft jede Nacht um 3 Uhr. Sinnvoll direkt nach einer Änderung am Rhythmus. Ist „Termine automatisch anlegen“ aus, legt er nichts an.',
-      pending: generate.isPending,
-      run: () =>
-        generate.mutate(undefined, {
-          onSuccess: (r) =>
-            toast.success(`${r.created} angelegt, ${r.skipped} übersprungen.`),
-          onError: fail,
-        }),
-    },
     {
       label: 'Gebetsrunden vorausplanen',
       hint: 'Legt Runden an, bis fünf im Voraus stehen.',
@@ -628,8 +722,8 @@ function JobsCard() {
         <p className="text-[11px] leading-relaxed text-stone-400">
           Automatismen der App laufen jeweils jede Nacht von selbst. Hier kannst
           du diese manuell auslösen, um zu prüfen, ob alles stimmt, oder um nach
-          einer Änderung am Rhythmus oder an den Gebetsbuddys die nächsten
-          Termine und Runden sofort anzulegen.
+          einer Änderung an den Gebetsbuddys die nächsten Runden sofort
+          anzulegen. Termine legst du oben im Termin-Rhythmus an.
         </p>
         {jobs.map((job) => (
           <div

@@ -20,6 +20,7 @@
  * monatlich etwas kosten, steht dort.
  */
 import {
+  ArrowUpRight,
   ChevronRight,
   FileText,
   Heart,
@@ -30,8 +31,9 @@ import {
   UserCog,
 } from 'lucide-react';
 import Link from '@/components/ui/link';
-import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import { Card, SectionTitle } from '@/components/ui/card';
+import { cn } from '@/lib/cn';
 import { useUnreadFirstSteps } from '@/features/help/use-unread-help';
 import { useUnreadRelease } from '@/features/releases/use-unread-release';
 
@@ -79,7 +81,9 @@ export function AppCard() {
   return (
     <section>
       <SectionTitle>Rechtliches &amp; Über die App</SectionTitle>
-      <Card className="space-y-4">
+      {/* `overflow-hidden`: Die letzte Zeile geht bis an den Rand und trägt
+          eine eigene Kante — die runden Ecken der Karte schneiden sie zu. */}
+      <Card className="space-y-4 overflow-hidden">
         {/* Das Konto steht als **erste** Zeile: Von allem hier ist es die
             einzige, hinter der etwas zu tun ist — Datenschutz, Impressum und
             „Was ist neu" liest man. */}
@@ -141,14 +145,14 @@ export function AppCard() {
 
         <div className="space-y-1 border-t border-line pt-4">
           <p className="text-sm font-bold text-stone-800">Gebaut von Niko</p>
-          <p className="text-[11px] leading-relaxed text-stone-400">
+          <p className="text-xs leading-relaxed text-stone-500">
             Hey! Wenn etwas fehlt oder anders sein sollte — schreib mir einfach.
           </p>
           <a
             href="mailto:niko.vix@icloud.com"
-            className="inline-flex items-center gap-1.5 pt-1 text-[11px] font-semibold text-terracotta-600 hover:text-terracotta-700"
+            className="inline-flex items-center gap-1.5 pt-1.5 text-xs font-semibold text-terracotta-600 hover:text-terracotta-700"
           >
-            <Mail size={12} />
+            <Mail size={13} />
             niko.vix@icloud.com
           </a>
         </div>
@@ -162,60 +166,59 @@ export function AppCard() {
 /**
  * Freiwillig etwas beitragen.
  *
- * **Der Knopf hängt an einer Konstante, nicht an einem `disabled`-Attribut.**
- * Solange hier `null` steht, gibt es nichts zu drücken; steht eine Adresse da,
- * wird derselbe Knopf ein Link. So ist das Freischalten später eine Zeile und
- * kein Umbau — und es gibt keinen Zwischenzustand, in dem ein Link ins Leere
- * zeigt.
+ * **Der Fuß der Karte, über die volle Breite**: links die Kante der App,
+ * dahinter ein Hauch Terracotta, der nach rechts ausläuft, vorn das Herz in
+ * einer getönten Kachel. Die Zeilen darüber führen woandershin, diese hier
+ * bittet um etwas — und steht deshalb anders da, ohne lauter zu sein als sie.
  *
- * `Button` rendert immer ein `<button>`; für den Link steht deshalb dieselbe
- * Klassenzeile an einem `<a>`, so wie es „In Maps öffnen" am Termin schon tut.
- *
- * **Und der graue Knopf sagt, warum er grau ist.** Wortlos ausgegraut wäre er
- * das, was an den Lied-Haken einmal falsch war: kein Hinweis, sondern ein
- * Fehler.
+ * **Die Zeile hängt an einer Konstante, nicht an einem `disabled`-Attribut.**
+ * Solange hier `null` steht, gibt es nichts zu drücken, und eine Pille „Bald"
+ * sagt, warum — ein ausgegrauter Knopf ohne Grund wäre kein Hinweis, sondern
+ * ein Fehler. Steht eine Adresse da, wird dieselbe Zeile ein Link mit Pfeil.
+ * So ist das Freischalten später eine Zeile und kein Umbau, und es gibt keinen
+ * Zwischenzustand, in dem ein Link ins Leere zeigt.
  */
 const PAYPAL_URL: string | null = null;
 
-const SUPPORT_BUTTON =
-  'inline-flex w-full items-center justify-center gap-2 rounded-full bg-terracotta-500 ' +
-  'px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-terracotta-700';
-
 function Support() {
-  return (
-    <div className="border-t border-line pt-4">
-      {/* Ein getönter Kasten statt einer weiteren nackten Zeile: Die Zeilen
-          darüber führen woandershin, dieser hier fragt etwas. */}
-      <div className="space-y-2.5 rounded-md border border-terracotta-100 bg-terracotta-50 p-4">
-        <p className="flex items-center gap-2 text-sm font-bold text-terracotta-700">
-          <Heart size={15} />
-          Unterstützen
-        </p>
-        <p className="text-[11px] leading-relaxed text-stone-500">
-          Wenn dir die App gefällt, kannst du freiwillig dazu beitragen, die
-          laufenden Betriebskosten zu decken.
-        </p>
+  const content = (
+    <>
+      <span
+        aria-hidden
+        className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-terracotta-500/30 bg-terracotta-500/10 text-terracotta-500"
+      >
+        <Heart size={17} />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="flex items-center gap-2">
+          <span className="text-sm font-bold text-stone-800">
+            App unterstützen
+          </span>
+          {PAYPAL_URL === null && <Badge variant="terracotta">Bald</Badge>}
+        </span>
+        <span className="mt-0.5 block text-xs leading-relaxed text-stone-500">
+          Freiwilliger Beitrag für laufende Serverkosten
+        </span>
+      </span>
+      {PAYPAL_URL !== null && (
+        <ArrowUpRight size={16} className="shrink-0 text-stone-400" />
+      )}
+    </>
+  );
 
-        {PAYPAL_URL === null ? (
-          <>
-            <Button className="w-full" disabled>
-              Unterstützen
-            </Button>
-            <p className="text-center text-[11px] text-stone-400">
-              Ist noch nicht eingerichtet.
-            </p>
-          </>
-        ) : (
-          <a
-            href={PAYPAL_URL}
-            target="_blank"
-            rel="noreferrer"
-            className={SUPPORT_BUTTON}
-          >
-            Unterstützen
-          </a>
-        )}
-      </div>
-    </div>
+  const row =
+    '-mx-5 -mb-5 flex items-center gap-3 border-t border-line border-l-[3px] border-l-terracotta-500 bg-linear-to-r from-terracotta-500/10 via-terracotta-500/[0.04] to-transparent py-4 pr-5 pl-[17px]';
+
+  return PAYPAL_URL === null ? (
+    <div className={row}>{content}</div>
+  ) : (
+    <a
+      href={PAYPAL_URL}
+      target="_blank"
+      rel="noreferrer"
+      className={cn(row, 'transition-colors hover:from-terracotta-500/15')}
+    >
+      {content}
+    </a>
   );
 }

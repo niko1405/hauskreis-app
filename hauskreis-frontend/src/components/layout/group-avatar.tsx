@@ -22,6 +22,7 @@ const SIZES = {
   md: 'w-10 h-10 text-xs',
   lg: 'w-14 h-14 text-base',
   xl: 'w-24 h-24 text-2xl',
+  '2xl': 'w-28 h-28 text-3xl',
 } as const;
 
 export function GroupAvatar({

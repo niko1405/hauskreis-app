@@ -8,6 +8,11 @@
  * Sache, nur für die Gruppe statt für eine Person — und wie beim Kopfbild darf
  * jede:r es tauschen. Bei neun Leuten ist das keine
  * Verwaltungsangelegenheit.
+ *
+ * **Gerahmt wie ein Titelbild**: ein Rand in der Fläche der Karten und ein
+ * weicher Schatten heben es von der Leinwand ab — es ist das Gesicht der
+ * Gruppe, auf ihrem Bildschirm und beim Gründen. Dort steht es gleich da, damit
+ * die Gruppe ihr Bild bekommt, solange man ohnehin bei ihr ist.
  */
 import { Camera, Trash2 } from 'lucide-react';
 import { useRef, useState } from 'react';
@@ -40,10 +45,12 @@ export function GroupPhotoPicker({ hasPhoto }: { hasPhoto: boolean }) {
         disabled={busy}
         aria-label={hasPhoto ? 'Gruppenbild ändern' : 'Gruppenbild hinzufügen'}
         onClick={() => input.current?.click()}
-        className="relative block rounded-full"
+        className="relative block rounded-full focus-visible:ring-2 focus-visible:ring-terracotta-500 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas focus-visible:outline-none"
       >
-        <GroupAvatar size="xl" className={busy ? 'opacity-50' : ''} />
-        <span className="absolute right-0.5 bottom-0.5 flex h-8 w-8 items-center justify-center rounded-full border-2 border-card bg-inverse text-inverse-fg">
+        <span className="block rounded-full border border-line bg-card p-1.5 shadow-lg shadow-stone-900/10">
+          <GroupAvatar size="2xl" className={busy ? 'opacity-50' : ''} />
+        </span>
+        <span className="absolute right-1 bottom-1 flex size-9 items-center justify-center rounded-full border-[3px] border-canvas bg-inverse text-inverse-fg shadow-sm">
           <Camera size={15} />
         </span>
       </button>
@@ -92,7 +99,7 @@ export function GroupPhotoPicker({ hasPhoto }: { hasPhoto: boolean }) {
         <IconButton
           label="Gruppenbild entfernen"
           disabled={busy}
-          className="absolute top-0 right-0 h-7 w-7 rounded-full border border-line bg-card"
+          className="absolute top-1 right-1 h-7 w-7 rounded-full border border-line bg-card shadow-sm"
           onClick={async () => {
             const ok = await confirm({
               title: 'Gruppenbild entfernen?',

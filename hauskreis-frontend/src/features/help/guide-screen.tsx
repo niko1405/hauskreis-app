@@ -29,6 +29,7 @@ import { Button } from '@/components/ui/button';
 import { IDENTITY_PROVIDERS } from '@/lib/auth/oidc-config';
 import { FAQ_ENTRIES, fitsIdentityProviders } from './faq-content';
 import { FaqAnswer } from './faq-answer';
+import { GuideVideoLink } from './install-video';
 
 export function GuideScreen() {
   return (
@@ -114,6 +115,9 @@ export function GuideArticle() {
               text={entry.answer}
               className="text-sm leading-relaxed text-stone-500"
             />
+            {/* Ein PDF spielt kein Video ab: hier ein Link, mit der Adresse
+                als Text, damit sie auch ausgedruckt noch zu lesen ist. */}
+            {entry.attachment === 'install-video' && <GuideVideoLink />}
           </section>
         ))}
       </div>

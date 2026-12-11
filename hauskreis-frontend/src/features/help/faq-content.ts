@@ -71,6 +71,12 @@ export interface FaqEntry {
   requiresFeature?: 'testimony';
   /** Wonach jemand sucht, ohne dass es im Text vorkommt. */
   keywords?: string[];
+  /**
+   * Was unter dem Text noch steht. Bisher nur das Video zum Installieren —
+   * in der Hilfe als Video (passend zum Telefon), auf dem Blatt zum
+   * Weiterschicken als Link (`install-video.tsx`).
+   */
+  attachment?: 'install-video';
 }
 
 /** Ob ein Eintrag zu den Anmeldewegen dieser App passt. */
@@ -122,8 +128,17 @@ export const FAQ_ENTRIES: readonly FaqEntry[] = [
     category: 'start',
     question: 'Wie bekomme ich die App auf den Startbildschirm?',
     answer:
-      'Es gibt sie nicht im App Store — sie läuft im Browser und lässt sich von dort ablegen.\n\n**iPhone:** In Safari öffnen, unten auf Teilen tippen, „Zum Home-Bildschirm". Nur so funktionieren übrigens auch die Benachrichtigungen; im normalen Safari-Tab schaltet Apple sie ab.\n\n**Android:** Chrome bietet „App installieren" von selbst an, sonst steht es im Menü oben rechts.',
-    keywords: ['pwa', 'installieren', 'homescreen', 'startbildschirm', 'ios'],
+      'Es gibt sie nicht im App Store — sie läuft im Browser und lässt sich von dort ablegen.\n\n**iPhone:** In Safari öffnen, im Menü neben der Adresse auf „Teilen" tippen, dann „Zum Home-Bildschirm" und „Hinzufügen". Nur so funktionieren übrigens auch die Benachrichtigungen; im normalen Safari-Tab schaltet Apple sie ab.\n\n**Android:** Chrome bietet „App installieren" von selbst an, sonst steht es im Menü oben rechts.\n\nDas Video zeigt jeden Handgriff.',
+    keywords: [
+      'pwa',
+      'installieren',
+      'homescreen',
+      'startbildschirm',
+      'ios',
+      'video',
+      'anleitung',
+    ],
+    attachment: 'install-video',
   },
   {
     id: 'profil-setup',
@@ -1203,7 +1218,7 @@ export const FAQ_ENTRIES: readonly FaqEntry[] = [
     adminOnly: true,
     question: 'Wie funktioniert das Vorausplanen der Termine?',
     answer:
-      'Jede Nacht sorgt die App dafür, dass immer sieben Termine im Voraus stehen — am eingestellten Wochentag, zur eingestellten Uhrzeit. Der letzte reguläre Abend im Monat wird als „Lobpreis & Gebet" angelegt, sofern Lobpreisabende eingeschaltet sind.\n\nIn der Verwaltung unter „Termin-Rhythmus" lässt sich das Anlegen ganz abschalten; dann legt ihr eure Termine selbst an, und was schon im Kalender steht, bleibt.\n\nUnter „Läufe" gibt es den Knopf **„Termine vorausplanen"**, falls du nicht bis morgen warten willst. Er sagt dir, wie viele angelegt und wie viele übersprungen wurden — übersprungen heißt, dass an dem Datum schon etwas stand.',
+      'Jede Nacht sorgt die App dafür, dass immer sieben Termine im Voraus stehen — am eingestellten Wochentag, zur eingestellten Uhrzeit. Der letzte reguläre Abend im Monat wird als „Lobpreis & Gebet" angelegt, sofern Lobpreisabende eingeschaltet sind.\n\nIn der Verwaltung unter „Termin-Rhythmus" lässt sich das Anlegen ganz abschalten; dann legt ihr eure Termine selbst an, und was schon im Kalender steht, bleibt.\n\nUnten in derselben Karte steht **„Termine jetzt anlegen"**, falls du nicht bis morgen warten willst — gerade beim ersten Mal, wenn der Kalender noch leer ist. Er sagt dir, wie viele angelegt und wie viele übersprungen wurden — übersprungen heißt, dass an dem Datum schon etwas stand. Hast du am Rhythmus etwas geändert, speicherst du zuerst; sonst entstünden die Termine noch nach dem alten.',
     keywords: ['generator', 'nachts', 'cron', 'anlegen'],
   },
   {
@@ -1254,7 +1269,7 @@ export const FAQ_ENTRIES: readonly FaqEntry[] = [
     adminOnly: true,
     question: 'Was machen die Knöpfe unter „Läufe"?',
     answer:
-      'Normalerweise nichts, was du tun musst: Termine vorausplanen, Gebetsrunden planen und prüfen und Abwesenheiten abgleichen erledigt die App jede Nacht von selbst. Die Knöpfe sind für den Fall, dass du nicht bis morgen warten willst.\n\n**Termine vorausplanen** — legt Abende an, bis sieben im Voraus stehen. Sinnvoll direkt nach einer Änderung am Rhythmus.\n\n**Gebetsrunden vorausplanen** — füllt den Vorlauf auf fünf Runden auf.\n\n**Gebetsrunde prüfen** — zieht die laufende Runde nach, wenn jemand dazugekommen oder gegangen ist: niemand steht draußen, niemand bleibt allein, keine Gruppe größer als drei.\n\n**Abwesenheiten abgleichen** — sagt Termine ab, für die jemand als abwesend eingetragen ist. Das passiert sonst schon beim Eintragen; der Knopf fängt Abende ab, die erst danach angelegt wurden.\n\n**Verwaiste Orte wegräumen** — löscht stillgelegte Orte, an denen kein Termin und niemand mehr hängt. Das läuft nie von selbst.\n\nJeder Lauf erledigt nur, was noch fehlt — zweimal drücken schadet nicht.',
+      'Normalerweise nichts, was du tun musst: Gebetsrunden planen und prüfen und Abwesenheiten abgleichen erledigt die App jede Nacht von selbst. Die Knöpfe sind für den Fall, dass du nicht bis morgen warten willst. (Termine legst du unten im „Termin-Rhythmus" an.)\n\n**Gebetsrunden vorausplanen** — füllt den Vorlauf auf fünf Runden auf.\n\n**Gebetsrunde prüfen** — zieht die laufende Runde nach, wenn jemand dazugekommen oder gegangen ist: niemand steht draußen, niemand bleibt allein, keine Gruppe größer als drei.\n\n**Abwesenheiten abgleichen** — sagt Termine ab, für die jemand als abwesend eingetragen ist. Das passiert sonst schon beim Eintragen; der Knopf fängt Abende ab, die erst danach angelegt wurden.\n\n**Verwaiste Orte wegräumen** — löscht stillgelegte Orte, an denen kein Termin und niemand mehr hängt. Das läuft nie von selbst.\n\nJeder Lauf erledigt nur, was noch fehlt — zweimal drücken schadet nicht.',
     keywords: ['jobs', 'läufe', 'manuell', 'wartung', 'knöpfe'],
   },
   {

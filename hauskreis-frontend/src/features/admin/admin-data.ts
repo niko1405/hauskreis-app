@@ -12,6 +12,7 @@
 import {
   useBirthdayConfig,
   useGiftPairings,
+  useHome,
   useLocations,
   usePeople,
   usePrayerBuddyConfig,
@@ -24,5 +25,8 @@ export function useAdminData() {
     useBirthdayConfig(),
     useGiftPairings(),
     useLocations(),
+    // Ob schon Termine im Kalender stehen — davon hängt ab, ob „Erste
+    // Termine anlegen" im Termin-Rhythmus hervorgehoben ist.
+    useHome(),
   ] as const;
 }
