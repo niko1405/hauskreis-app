@@ -17,7 +17,14 @@
  * Gebetsbuddys hat, liest auch nicht davon, und das Testimony fehlt in den
  * Aufzählungen, wie überall sonst in der App.
  */
+import { useEffect, useState } from 'react';
+import {
+  IntroInstallVideo,
+  preloadInstallPoster,
+} from '@/features/help/install-video';
 import { useMe, useMeetingSchedule } from '@/lib/api/hooks';
+import { usePlatform, type Platform } from '@/lib/platform';
+import { isStandalone } from '@/lib/push/web-push';
 import { useHauskreis } from '@/lib/hauskreis/hauskreis-context';
 import {
   GiftsArt,
@@ -40,9 +47,20 @@ export type Slide = {
   backdrop: Backdrop;
   /** Nur Admins sehen diese Seite — oben steht dann, warum. */
   forAdmins?: boolean;
+  /** Das Bild lässt sich bedienen (das Video) und ist kein reiner Schmuck. */
+  interactive?: boolean;
   title: string;
   text: string;
   art: React.ReactNode;
+};
+
+/** Wie man installiert, in einem Satz — je Telefon, am Rechner für beide. */
+const INSTALL_TEXT: Record<Platform, string> = {
+  ios: 'Öffne Acts2 in Safari, tippe auf „Teilen" und dann auf „Zum Home-Bildschirm". Danach startet sie wie jede andere App — und erst dann kommen Benachrichtigungen an.',
+  android:
+    'Öffne Acts2 in Chrome, tippe oben rechts auf das Menü und dann auf „App installieren". Danach startet sie wie jede andere App, mit Benachrichtigungen.',
+  other:
+    'Am schnellsten bist du mit der App auf dem Handy. Das Video zeigt, wie sie auf iPhone und Android auf den Home-Bildschirm kommt — ganz ohne App Store.',
 };
 
 /** Was die Gruppe eingestellt hat, solange es noch nicht geladen ist. */
@@ -62,6 +80,7 @@ export function useSlides(isAdmin: boolean): Slide[] {
   const testimony = features?.testimony ?? true;
   const prayerBuddies = features?.prayerBuddies ?? true;
   const name = hauskreis?.name;
+  const platform = usePlatform();
 
   const members: Slide[] = [
     {
@@ -149,6 +168,28 @@ export function useSlides(isAdmin: boolean): Slide[] {
       ]
     : [];
 
+  // Steht die App schon auf dem Home-Bildschirm, gibt es nichts zu zeigen.
+  // Einmal beim Öffnen gelesen: Installiert wird nicht mitten in der Einführung.
+  const [installed] = useState(isStandalone);
+  useEffect(() => {
+    if (!installed && platform) preloadInstallPoster(platform);
+  }, [installed, platform]);
+
+  // Vor dem Profil, weil dessen Seite auf den Home-Bildschirm verweist: Erst
+  // dort kommen auf dem iPhone Benachrichtigungen an.
+  const install: Slide[] = installed
+    ? []
+    : [
+        {
+          key: 'installieren',
+          backdrop: 'home',
+          interactive: true,
+          title: 'Hol dir die App aufs Handy',
+          text: INSTALL_TEXT[platform ?? 'other'],
+          art: <IntroInstallVideo />,
+        },
+      ];
+
   const last: Slide = {
     key: 'profil',
     backdrop: 'profile',
@@ -157,5 +198,5 @@ export function useSlides(isAdmin: boolean): Slide[] {
     art: <ProfileArt me={me} />,
   };
 
-  return [...members, ...admins, last];
+  return [...members, ...admins, ...install, last];
 }

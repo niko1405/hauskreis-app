@@ -3,93 +3,91 @@
 /**
  * Die Wege aus dem Profil hinaus — zur Gruppe und in die Verwaltung.
  *
- * **Eine Zeile wie in den iOS-Einstellungen und kein grauer Knopf.** Ein Kreis
- * mit Symbol sagt, wohin es geht, der Untertitel, was dort wartet, und der
- * Chevron, dass man hinübergeht statt etwas auszulösen. Als zwei gleiche Knöpfe
- * übereinander sahen sie aus wie Aktionen dieser Seite.
+ * **Eine Liste in einer Karte, wie in den iOS-Einstellungen** — dieselbe Form
+ * wie „Rechtliches & Über die App": Kachel mit Symbol, Titel, Untertitel,
+ * Chevron, dazwischen ein Haarstrich. Zwei einzeln umrandete Karten mit
+ * Kreisen in voller Farbe waren die lautesten Flächen der Seite, obwohl man
+ * hier nur hinübergeht.
  *
- * Die Gruppe ist **gefüllt in Terracotta**: Sie ist das Ziel, das ohne
- * Kopfleiste sonst nirgends steht. Die Verwaltung ebenso, dazu mit einem
- * Hauch Terracotta in Rand und Fläche und einem etwas größeren Kreis — sie
- * ist für wenige da, und wer sie hat, soll sie in der langen Seite sofort
- * finden. Einen Schein um den Kreis hat sie nicht mehr: Mit der getönten
- * Fläche zusammen war das einmal zu viel. Statt eines „Admin"-Abzeichens sagt die Zeile darunter in
- * Terracotta, was dort wartet.
+ * Die Kacheln sind **getönt, nicht gefüllt**: die Gruppe in Terracotta, die
+ * Verwaltung in Gold (`--color-special`) — sie ist für wenige da und soll sich
+ * von der Gruppe unterscheiden, ohne lauter zu sein. Der Untertitel der Gruppe
+ * sagt, wie viele ihr seid und wie sie heißt.
  */
 import { ChevronRight, ShieldCheck, Users } from 'lucide-react';
 import { WarmUp } from '@/components/layout/warm-up';
+import { Card } from '@/components/ui/card';
 import Link from '@/components/ui/link';
-import { PRESSABLE } from '@/components/ui/button';
 import { usePeople } from '@/lib/api/hooks';
 import { cn } from '@/lib/cn';
+import { useHauskreis } from '@/lib/hauskreis/hauskreis-context';
 
 function LinkRow({
   href,
+  tile,
   icon,
   title,
   subtitle,
-  className,
-  subtitleClassName,
-  chevronClassName,
+  dot = false,
 }: {
   href: string;
+  /** Farben der Kachel. */
+  tile: string;
   icon: React.ReactNode;
-  title: React.ReactNode;
+  title: string;
   subtitle?: string;
-  className?: string;
-  subtitleClassName?: string;
-  chevronClassName?: string;
+  dot?: boolean;
 }) {
   return (
     <Link
       href={href}
-      className={cn(
-        'group flex items-center gap-4 rounded-card border border-line bg-card p-4 shadow-sm shadow-stone-200/40 transition-colors hover:border-line-strong',
-        'focus-visible:ring-2 focus-visible:ring-terracotta-500 focus-visible:outline-none',
-        PRESSABLE,
-        className,
-      )}
+      className="group flex items-center gap-3.5 px-4 py-3.5 transition-colors hover:bg-canvas/60 focus-visible:bg-canvas/60 focus-visible:outline-none"
     >
-      {icon}
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2 font-bold text-stone-900">
-          {title}
-        </div>
-        {subtitle && (
-          <p
-            className={cn(
-              'mt-0.5 truncate text-xs text-stone-400',
-              subtitleClassName,
-            )}
-          >
-            {subtitle}
-          </p>
-        )}
-      </div>
       <span
+        aria-hidden
         className={cn(
-          'flex size-8 shrink-0 items-center justify-center rounded-full bg-canvas text-stone-400 transition-colors group-hover:text-terracotta-500',
-          chevronClassName,
+          'flex size-11 shrink-0 items-center justify-center rounded-xl border',
+          tile,
         )}
       >
-        <ChevronRight size={16} />
+        {icon}
       </span>
+      <div className="min-w-0 flex-1">
+        <p className="flex items-center gap-2 font-bold text-stone-900">
+          {title}
+          {dot && (
+            <>
+              <span className="size-2 shrink-0 rounded-full bg-terracotta-500" />
+              <span className="sr-only">(Neues)</span>
+            </>
+          )}
+        </p>
+        {subtitle && (
+          <p className="mt-0.5 truncate text-xs text-stone-400">{subtitle}</p>
+        )}
+      </div>
+      <ChevronRight
+        size={16}
+        className="shrink-0 text-stone-400 transition-colors group-hover:text-terracotta-500"
+      />
     </Link>
   );
 }
 
-/**
- * „Zur Gruppe" — darunter, wie viele ihr seid. Die Mitgliederliste liegt
- * ohnehin im Cache.
- */
-export function GroupLink() {
+/** „Zur Gruppe" — darunter, wie viele ihr seid und wie ihr heißt. */
+function GroupRow() {
   const people = usePeople();
+  const name = useHauskreis().hauskreis?.name;
 
   const count = people.data?.length;
-  const subtitle =
+  const subtitle = [
     count !== undefined
       ? `${count} ${count === 1 ? 'Mitglied' : 'Mitglieder'}`
-      : '';
+      : null,
+    name,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
   return (
     <>
@@ -97,11 +95,8 @@ export function GroupLink() {
       <WarmUp page="group" />
       <LinkRow
         href="/hauskreis"
-        icon={
-          <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-terracotta-500 text-white">
-            <Users size={20} />
-          </span>
-        }
+        tile="border-terracotta-500/25 bg-terracotta-500/10 text-terracotta-500"
+        icon={<Users size={19} />}
         title="Zur Gruppe"
         subtitle={subtitle || undefined}
       />
@@ -110,7 +105,7 @@ export function GroupLink() {
 }
 
 /** Der Admin-Bereich — mit Punkt, bis man einmal drin war. */
-export function AdminLink({ unread }: { unread: boolean }) {
+function AdminRow({ unread }: { unread: boolean }) {
   return (
     <>
       {/* Sechs Abschnitte mit eigenen Daten: Vorgeladen erscheint die
@@ -118,29 +113,34 @@ export function AdminLink({ unread }: { unread: boolean }) {
       <WarmUp page="admin" />
       <LinkRow
         href="/admin"
-        className="border-terracotta-500/25 bg-linear-to-r from-terracotta-500/[0.07] to-card hover:border-terracotta-500/45"
-        icon={
-          <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-terracotta-500 text-white">
-            <ShieldCheck size={21} />
-          </span>
-        }
-        title={
-          <>
-            <span className="text-[17px]">Admin-Bereich</span>
-            {/* Bis man einmal drin war. Wer gerade ernannt wurde, sieht hier eine
-              Zeile mehr und sonst nichts, das ihm sagt, was dahinter steht. */}
-            {unread && (
-              <span
-                aria-label="Neu"
-                className="size-1.5 rounded-full bg-terracotta-500"
-              />
-            )}
-          </>
-        }
-        subtitle="Hauskreis verwalten"
-        subtitleClassName="font-semibold text-terracotta-500"
-        chevronClassName="size-9 border border-line text-terracotta-500"
+        tile="border-special-line bg-special-bg text-special"
+        icon={<ShieldCheck size={19} />}
+        title="Admin-Bereich"
+        subtitle="Hauskreis & Mitglieder verwalten"
+        dot={unread}
       />
     </>
+  );
+}
+
+/**
+ * Beide Zeilen in einer Karte. Jede kann fehlen: die Gruppe, wenn die
+ * Kopfleiste schon dorthin führt, die Verwaltung für alle außer Admins.
+ */
+export function HauskreisLinks({
+  group,
+  admin,
+  adminUnread,
+}: {
+  group: boolean;
+  admin: boolean;
+  adminUnread: boolean;
+}) {
+  if (!group && !admin) return null;
+  return (
+    <Card className="divide-y divide-line overflow-hidden p-0">
+      {group && <GroupRow />}
+      {admin && <AdminRow unread={adminUnread} />}
+    </Card>
   );
 }

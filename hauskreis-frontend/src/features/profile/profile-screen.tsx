@@ -39,7 +39,7 @@ import { AppCard } from './app-card';
 import { AppearanceCard } from './appearance-card';
 import { HomeCard } from './home-card';
 import { PhotoPicker } from './photo-picker';
-import { AdminLink, GroupLink } from './profile-links';
+import { HauskreisLinks } from './profile-links';
 import { NotificationsCard } from './notifications-card';
 import { useUnreadAdmin } from '@/features/admin/use-unread-admin';
 import type { UpdatePersonInput } from '@/lib/api/types';
@@ -196,22 +196,18 @@ function Loaded({ personId }: { personId: string }) {
           </div>
         </Card>
 
-        {/* Nur ohne Kopfleiste. Ist sie an, führt der hervorgehobene Knopf
-            dort zur Gruppe, und zwei Wege zum selben Ziel auf einem Bildschirm
-            sind einer zu viel. Am Rechner steht die Gruppe in der Spalte. */}
-        {!header.shown && (
+        {/* Die Gruppe nur ohne Kopfleiste: Ist sie an, führt der hervorgehobene
+            Knopf dort zur Gruppe, und zwei Wege zum selben Ziel auf einem
+            Bildschirm sind einer zu viel. Die Verwaltung nur für Admins. Am
+            Rechner stehen beide in der Seitenspalte, samt Punkt. */}
+        {(!header.shown || me.isAdmin) && (
           <section className="md:hidden">
             <SectionTitle>Euer Hauskreis</SectionTitle>
-            <GroupLink />
-          </section>
-        )}
-
-        {/* Am Rechner ist die Verwaltung ein Ziel der Seitenspalte, samt
-            ihrem Punkt — hier stünde sie ein zweites Mal. */}
-        {me.isAdmin && (
-          <section className="md:hidden">
-            <SectionTitle>Verwaltung</SectionTitle>
-            <AdminLink unread={adminUnread} />
+            <HauskreisLinks
+              group={!header.shown}
+              admin={me.isAdmin}
+              adminUnread={adminUnread}
+            />
           </section>
         )}
 
