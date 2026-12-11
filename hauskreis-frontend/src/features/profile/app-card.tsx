@@ -14,7 +14,8 @@
  * ([[use-unread-help]]). Deshalb sagt in dem Fall auch der Untertitel etwas
  * anderes: Ein Punkt ohne Grund ist eine Frage, keine Antwort.
  *
- * **Ganz unten steht „Unterstützen"**, unter „Gebaut von Niko" und nicht davor:
+ * **Ganz unten steht „Unterstützen"**, unter „Feedback & Kontakt" (gebaut von
+ * Niko) und nicht davor:
  * Das ist die Reihenfolge, in der man es liest — erst wer, dann warum. Dass
  * hinter der App ein Server, eine Datenbank und ein Keycloak laufen, die
  * monatlich etwas kosten, steht dort.
@@ -51,8 +52,11 @@ function LinkRow({
   hint: string;
   dot?: boolean;
 }) {
+  // Eine Mail-Adresse ist kein Bildschirm der App: Der Router hat dort nichts
+  // zu tun, und ungespeichert geht dabei auch nichts verloren.
+  const Row = href.startsWith('mailto:') ? 'a' : Link;
   return (
-    <Link
+    <Row
       href={href}
       className="flex items-center justify-between gap-3 transition-colors hover:text-terracotta-500"
     >
@@ -70,7 +74,7 @@ function LinkRow({
         <p className="text-[11px] text-stone-400">{hint}</p>
       </div>
       <ChevronRight size={16} className="shrink-0 text-stone-400" />
-    </Link>
+    </Row>
   );
 }
 
@@ -143,18 +147,16 @@ export function AppCard() {
           />
         </div>
 
-        <div className="space-y-1 border-t border-line pt-4">
-          <p className="text-sm font-bold text-stone-800">Gebaut von Niko</p>
-          <p className="text-xs leading-relaxed text-stone-500">
-            Hey! Wenn etwas fehlt oder anders sein sollte — schreib mir einfach.
-          </p>
-          <a
+        {/* Eine Zeile wie die übrigen und kein Absatz mit Mail-Adresse
+            darunter — als einziger Block ohne Symbol und Chevron brach er die
+            Liste. Das Symbol in Terracotta: Hier schreibt man jemandem. */}
+        <div className="border-t border-line pt-4">
+          <LinkRow
             href="mailto:niko.vix@icloud.com"
-            className="inline-flex items-center gap-1.5 pt-1.5 text-xs font-semibold text-terracotta-600 hover:text-terracotta-700"
-          >
-            <Mail size={13} />
-            niko.vix@icloud.com
-          </a>
+            icon={<Mail size={16} className="text-terracotta-500" />}
+            title="Feedback & Kontakt"
+            hint="Gebaut von Niko · Wenn etwas fehlt, schreib mir einfach"
+          />
         </div>
 
         <Support />

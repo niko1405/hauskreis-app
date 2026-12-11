@@ -2290,7 +2290,12 @@ der Liste unter „Rechtliches & Über die App", als deren **erste** Zeile: Von
 allem dort ist es das einzige, hinter dem etwas zu tun ist. Der Bildschirm lädt
 seine Person selbst, statt sie als Prop zu bekommen.
 
-**„Unterstützen"** steht am Fuß derselben Karte, unter „Gebaut von Niko" und
+**„Feedback & Kontakt"** ist dort eine Zeile wie die übrigen — Symbol,
+„Gebaut von Niko · …" als Untertitel, Chevron — und führt auf ein `mailto:`
+(ein schlichtes `<a>`, am Router vorbei). Als Absatz mit Mail-Adresse darunter
+war es der einzige Block ohne Symbol und brach die Liste.
+
+**„Unterstützen"** steht am Fuß derselben Karte, unter „Feedback & Kontakt" und
 nicht davor: Das ist die Reihenfolge, in der man es liest — erst wer, dann
 warum. Der Knopf hängt an einer Konstante (`PAYPAL_URL`) und nicht an einem
 `disabled`-Attribut: Solange dort `null` steht, gibt es einen grauen Knopf und

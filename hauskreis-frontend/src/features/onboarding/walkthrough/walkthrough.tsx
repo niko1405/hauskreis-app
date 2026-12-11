@@ -240,7 +240,8 @@ export function Walkthrough({
                     opacity: { duration: 0.25 },
                   }}
                   className="absolute inset-0 flex items-center justify-center pb-10"
-                  aria-hidden
+                  // Das Video bedient man — die übrigen Bilder sind Schmuck.
+                  aria-hidden={!slide.interactive}
                 >
                   <div className="[@media(max-height:740px)]:scale-[0.86] [@media(max-height:660px)]:scale-[0.74]">
                     {slide.art}
