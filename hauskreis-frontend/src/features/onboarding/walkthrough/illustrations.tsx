@@ -853,8 +853,9 @@ export function ScheduleArt({
 }) {
   const picked = useAfter(650);
   const first = nextMeetingDay(weekday);
+  const step = Number.isFinite(intervalWeeks) ? Math.max(1, intervalWeeks) : 1;
   const days = Array.from({ length: 7 }, (_, index) =>
-    addDays(first, index * 7 * Math.max(1, intervalWeeks)),
+    addDays(first, index * 7 * step),
   );
   // Montag zuerst, wie im Kalender; `getDay()` zählt ab Sonntag.
   const column = (weekday + 6) % 7;
