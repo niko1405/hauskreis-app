@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronRight, StickyNote, Users } from 'lucide-react';
+import { ChevronRight, SearchX, StickyNote, Users } from 'lucide-react';
 import { AvatarStack } from '@/components/ui/avatar';
 import { PRESSABLE } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -34,10 +34,11 @@ export function NotesArchive({ search }: { search: string }) {
 
       {!query.isLoading && !query.error && query.items.length === 0 && (
         <EmptyState
-          title={search ? 'Keine Notiz gefunden' : 'Noch keine Notizen'}
+          icon={search ? <SearchX size={22} /> : <StickyNote size={22} />}
+          title={search ? 'Nichts gefunden' : 'Noch keine Notizen'}
           hint={
             search
-              ? 'Gesucht wird in Titel und Text.'
+              ? `Keine Notiz passt zu „${search}" — gesucht wird in Titel und Text.`
               : 'Leg über das „+" unten rechts eine an — für dich allein, mit ein paar Leuten oder für die ganze Gruppe.'
           }
         />

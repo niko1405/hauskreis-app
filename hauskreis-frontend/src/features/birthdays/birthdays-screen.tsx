@@ -18,7 +18,7 @@
  * es genau eine offene Runde, und das ist die nächste. Was war, steht nur noch
  * in den eigenen früheren Zuständigkeiten.
  */
-import { ChevronDown, Gift, Sparkles } from 'lucide-react';
+import { Cake, ChevronDown, Gift, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import { Card, SectionTitle } from '@/components/ui/card';
 import { CardSkeleton, EmptyState, ErrorState } from '@/components/ui/states';
@@ -119,6 +119,7 @@ export function BirthdaysScreen() {
 
         {data.upcoming.length === 0 ? (
           <EmptyState
+            icon={<Cake size={22} />}
             title="Noch keine Geburtstage"
             hint="Sobald jemand seinen Geburtstag im Profil einträgt, steht er hier."
           />

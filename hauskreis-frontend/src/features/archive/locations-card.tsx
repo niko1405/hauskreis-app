@@ -76,6 +76,7 @@ export function LocationsCard({
       ) : scope === 'zuhause' ? (
         homes.length === 0 ? (
           <EmptyState
+            icon={<Home size={22} />}
             title="Noch keine Wohnung"
             hint="Wer hosten möchte, trägt seine Adresse im Profil ein."
           />
@@ -88,6 +89,7 @@ export function LocationsCard({
         )
       ) : spots.length === 0 ? (
         <EmptyState
+          icon={<MapPin size={22} />}
           title="Noch kein Treffpunkt"
           hint={'Park, Café, Gemeindehaus — über das „+" unten rechts.'}
         />

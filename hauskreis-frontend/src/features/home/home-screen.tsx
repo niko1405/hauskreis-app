@@ -7,6 +7,8 @@
  */
 import {
   ArrowUpRight,
+  CalendarClock,
+  CalendarPlus,
   CheckCircle2,
   ChevronRight,
   Circle,
@@ -171,17 +173,12 @@ export function HomeScreen() {
           {nextMeeting ? (
             <NextMeetingCard meeting={nextMeeting} />
           ) : (
-            <Card>
-              <p className="text-sm text-stone-400 italic">
-                {/* „Danach" braucht ein Davor — den laufenden Abend. Der
-                    letzte zählt hier **nicht**: Er steht unter dieser Karte,
-                    und „danach ist nichts geplant" liest sich als Aussage über
-                    das, was darüber steht. */}
-                {currentMeeting
-                  ? 'Danach ist noch nichts geplant.'
-                  : 'Gerade ist kein Termin geplant.'}
-              </p>
-            </Card>
+            <NoNextMeeting
+              afterCurrent={
+                currentMeeting !== null && currentMeeting !== undefined
+              }
+              isAdmin={me.isAdmin}
+            />
           )}
         </section>
 
@@ -208,6 +205,66 @@ export function HomeScreen() {
         )}
       </div>
     </div>
+  );
+}
+
+/**
+ * Kein nächster Termin — als Einladung, nicht als grauer Satz.
+ *
+ * **„Danach" braucht ein Davor** — den laufenden Abend. Der letzte zählt hier
+ * **nicht**: Er steht unter dieser Karte, und „danach ist nichts geplant"
+ * läse sich als Aussage über das, was darüber steht.
+ *
+ * **Einen Knopf bekommt nur, wer etwas tun kann, das hier fehlt.** Ohne
+ * laufenden Abend ist der Kalender meist leer, weil die Gruppe neu ist — die
+ * ersten Termine legt ein Admin im Termin-Rhythmus an (§6.9), also führt sein
+ * Knopf dorthin. Alle anderen gehen über „Alle Termine" darüber.
+ */
+function NoNextMeeting({
+  afterCurrent,
+  isAdmin,
+}: {
+  afterCurrent: boolean;
+  isAdmin: boolean;
+}) {
+  return (
+    <Card className="flex flex-col items-center border-dashed bg-transparent px-6 py-8 text-center shadow-none">
+      <span
+        aria-hidden
+        className="mb-4 flex size-12 items-center justify-center rounded-2xl border border-terracotta-500/30 bg-terracotta-500/10 text-terracotta-500"
+      >
+        {afterCurrent ? (
+          <CalendarClock size={22} />
+        ) : (
+          <CalendarPlus size={22} />
+        )}
+      </span>
+      <p className="font-serif text-base font-bold text-stone-800">
+        {afterCurrent
+          ? 'Danach ist noch nichts geplant'
+          : 'Noch kein Termin geplant'}
+      </p>
+      <p className="mt-1.5 max-w-xs text-xs leading-relaxed text-stone-400">
+        {afterCurrent
+          ? 'Genieß den Abend — der nächste steht hier, sobald er eingetragen ist.'
+          : isAdmin
+            ? 'Stell im Termin-Rhythmus ein, wann ihr euch trefft — dann legt die App die nächsten Abende an.'
+            : 'Sobald der nächste Abend eingetragen ist, steht er hier — mit Ort, Uhrzeit und wer was macht.'}
+      </p>
+      {!afterCurrent && isAdmin && (
+        <Link
+          href="/admin"
+          className={cn(
+            'mt-4 inline-flex items-center gap-1.5 rounded-full bg-terracotta-500 px-4 py-2 text-xs font-bold text-white hover:bg-terracotta-700',
+            'focus-visible:ring-2 focus-visible:ring-terracotta-500 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas focus-visible:outline-none',
+            PRESSABLE,
+          )}
+        >
+          <CalendarPlus size={14} />
+          Termine anlegen
+        </Link>
+      )}
+    </Card>
   );
 }
 
