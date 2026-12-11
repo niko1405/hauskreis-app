@@ -74,7 +74,12 @@ const FALLBACK_SCHEDULE = {
 export function useSlides(isAdmin: boolean): Slide[] {
   const { me } = useMe();
   const { hauskreis } = useHauskreis();
-  const schedule = useMeetingSchedule().data?.data ?? FALLBACK_SCHEDULE;
+  // Zusammengeführt statt `??`: Ein Stand aus dem Cache von vor einem neuen
+  // Feld (der ETag schickt 304, der alte Körper bleibt) hätte es sonst nicht.
+  const schedule = {
+    ...FALLBACK_SCHEDULE,
+    ...useMeetingSchedule().data?.data,
+  };
 
   const features = hauskreis?.features;
   const testimony = features?.testimony ?? true;
