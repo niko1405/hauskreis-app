@@ -7,8 +7,8 @@
  * Host-Vorschlägen überhaupt auftaucht (CLAUDE.md §5).
  */
 import {
-  Ban,
   CalendarCheck,
+  ChevronRight,
   Guitar,
   Home,
   LogOut,
@@ -19,6 +19,7 @@ import { HauskreisCard } from './hauskreis-card';
 import { useAuth } from 'react-oidc-context';
 import { ScreenHeader } from '@/components/layout/screen-header';
 import { Badge } from '@/components/ui/badge';
+import Link from '@/components/ui/link';
 import { Button } from '@/components/ui/button';
 import { Card, SectionTitle } from '@/components/ui/card';
 import { SwitchRow } from '@/components/ui/switch';
@@ -127,34 +128,31 @@ function Loaded({ personId }: { personId: string }) {
         <Card className="rounded-[24px] p-4">
           <div className="flex items-center gap-4">
             <PhotoPicker person={current} />
-            <div className="min-w-0 flex-1">
-              <p className="truncate font-serif text-xl leading-tight font-bold text-stone-900">
-                {current.name}
-              </p>
-              <p className="mt-0.5 truncate text-xs text-stone-400">
-                {current.email}
-              </p>
-            </div>
-            <div className="flex shrink-0 flex-col items-end gap-1.5 empty:hidden">
-              {me.isAdmin && (
-                <Badge variant="terracotta">
+            {/* Für Admins steht rechts das Abzeichen, sonst führt die Zeile
+                ins Konto — der Pfeil sagt, dass sie das tut. Das Bild bleibt
+                ein eigener Knopf daneben, ein Knopf im Link wäre kaputt. */}
+            {me.isAdmin ? (
+              <>
+                <NameAndMail name={current.name} email={current.email} />
+                <Badge variant="terracotta" className="shrink-0">
                   <Shield size={11} />
                   Admin
                 </Badge>
-              )}
-              {current.playsInstrument && (
-                <Badge variant="success">
-                  <Guitar size={11} />
-                  Instrument
-                </Badge>
-              )}
-              {!current.canHost && (
-                <Badge>
-                  <Ban size={11} />
-                  hostet nicht
-                </Badge>
-              )}
-            </div>
+              </>
+            ) : (
+              <Link
+                href="/konto"
+                aria-label="Konto öffnen"
+                className="-my-2 flex min-w-0 flex-1 items-center gap-2 py-2"
+              >
+                <NameAndMail name={current.name} email={current.email} />
+                <ChevronRight
+                  size={18}
+                  className="shrink-0 text-stone-300"
+                  aria-hidden
+                />
+              </Link>
+            )}
           </div>
         </Card>
 
@@ -279,6 +277,17 @@ function Loaded({ personId }: { personId: string }) {
           Abmelden
         </Button>
       </div>
+    </div>
+  );
+}
+
+function NameAndMail({ name, email }: { name: string; email: string | null }) {
+  return (
+    <div className="min-w-0 flex-1">
+      <p className="truncate font-serif text-xl leading-tight font-bold text-stone-900">
+        {name}
+      </p>
+      <p className="mt-0.5 truncate text-xs text-stone-400">{email}</p>
     </div>
   );
 }

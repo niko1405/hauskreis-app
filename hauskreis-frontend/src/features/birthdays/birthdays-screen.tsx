@@ -129,8 +129,13 @@ export function BirthdaysScreen() {
           />
         ) : (
           <div className="space-y-2">
-            {data.upcoming.map((occasion) => (
-              <BirthdayCard key={occasion.id} occasion={occasion} />
+            {/* Im Wechsel links und rechts, wie ein Gespräch. */}
+            {data.upcoming.map((occasion, index) => (
+              <BirthdayCard
+                key={occasion.id}
+                occasion={occasion}
+                mirrored={index % 2 === 1}
+              />
             ))}
           </div>
         )}

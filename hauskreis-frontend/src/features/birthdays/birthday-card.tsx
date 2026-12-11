@@ -28,9 +28,12 @@ import type { BirthdayOccasion } from '@/lib/api/types';
 
 export function BirthdayCard({
   occasion,
+  mirrored = false,
   className,
 }: {
   occasion: BirthdayOccasion;
+  /** Gesicht rechts, Zipfel nach rechts — in der Liste im Wechsel, wie ein Gespräch. */
+  mirrored?: boolean;
   className?: string;
 }) {
   const today = occasion.daysUntil === 0;
@@ -42,7 +45,12 @@ export function BirthdayCard({
   return (
     <Link
       href={`/geburtstag?id=${occasion.id}`}
-      className={cn('group flex items-start gap-3', PRESSABLE, className)}
+      className={cn(
+        'group flex items-start gap-3',
+        mirrored && 'flex-row-reverse',
+        PRESSABLE,
+        className,
+      )}
     >
       <Avatar
         person={occasion.person}
@@ -53,7 +61,11 @@ export function BirthdayCard({
 
       <SpeechBubble
         surface={today ? 'warm' : 'card'}
-        className="rounded-[20px] rounded-tl-none px-4 py-3 shadow-sm shadow-stone-200/40 transition-colors group-hover:border-line-strong"
+        tail={mirrored ? 'right' : 'left'}
+        className={cn(
+          'rounded-[20px] px-4 py-3 shadow-sm shadow-stone-200/40 transition-colors group-hover:border-line-strong',
+          mirrored ? 'rounded-tr-none' : 'rounded-tl-none',
+        )}
       >
         {/* Oben wer und wann, rechts daneben wie lange noch — klein, denn
             das Datum darunter sagt es schon; „in 2 Mon." ist die Einordnung,
