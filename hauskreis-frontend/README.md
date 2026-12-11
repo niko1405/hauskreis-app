@@ -2273,7 +2273,9 @@ Jahr anfasst.
 Route `/benachrichtigungen`). Zwanzig Schalter untereinander sind keine Liste
 mehr, sondern eine Wand — man findet den einen nicht, den man sucht. Der
 Bildschirm ist gebaut wie die Hilfe — Suchfeld, Kategorie-Pillen, Gruppen mit
-Überschrift —, nur ohne eigenen Suchmodus: Das Feld steht dort immer da. Gefiltert wird **im Gerät** (dieselbe `normalize`-Rechnung: klein,
+Überschrift —, **samt eigenem Suchmodus**: In Ruhe eine Lupe neben dem
+Titel, ein Tipp holt das Feld nach oben, der Kopf klappt ein, die Bereiche
+kleben oben, „Abbrechen" leert den Begriff. Gefiltert wird **im Gerät** (dieselbe `normalize`-Rechnung: klein,
 ohne Akzente); die zwanzig Einträge liegen ohnehin im Cache, und eine Anfrage pro
 Tastendruck für eine Liste, die auf einen Bildschirm passt, wäre Aufwand ohne
 Gegenwert.
@@ -2288,7 +2290,11 @@ beantwortet, für die man sonst scrollt.
 **Das Konto** (`features/profile/account-screen.tsx`, Route `/konto`) steht in
 der Liste unter „Rechtliches & Über die App", als deren **erste** Zeile: Von
 allem dort ist es das einzige, hinter dem etwas zu tun ist. Der Bildschirm lädt
-seine Person selbst, statt sie als Prop zu bekommen.
+seine Person selbst, statt sie als Prop zu bekommen. Er ist gebaut wie das Profil: oben ein
+Kopf mit Bild, Name, `@Anmeldename` und Adresse, darunter Listen in Karten —
+„Anmeldung" (je Feld ein Speichern-Knopf, der erst mit einer Änderung
+erscheint), „Sicherheit" (Passwort als Zeile mit Pfeil) und abgesetzt in der
+Farbe der Gefahr „Konto löschen".
 
 **„Feedback & Kontakt"** ist dort eine Zeile wie die übrigen — Symbol,
 „Gebaut von Niko · …" als Untertitel, Chevron — und führt auf ein `mailto:`

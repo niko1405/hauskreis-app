@@ -12,14 +12,23 @@
  * Aufzählung hier wäre die, die beim nächsten neuen Eintrag vergessen wird, und
  * der Schalter stünde dann unter „Sonstiges" oder gar nicht.
  *
+ * **Gesucht wird in einem eigenen Modus, wie in der Hilfe**: In Ruhe steht
+ * neben dem Titel eine Lupe. Ein Tipp holt das Feld nach oben und öffnet die
+ * Tastatur im selben Tipp, der Kopf klappt ein, die Bereiche bleiben stehen
+ * und kleben mit dem Feld oben; „Abbrechen" leert den Begriff. Ohne Suche
+ * kleben die Bereiche beim Scrollen allein oben.
+ *
  * **Gefiltert wird im Gerät**, wie in der Hilfe und anders als im Archiv: Die
  * zwanzig Einträge liegen ohnehin schon im Cache, und eine Anfrage pro
  * Tastendruck für eine Liste, die auf einen Bildschirm passt, wäre Aufwand ohne
  * Gegenwert.
  */
-import { Search } from 'lucide-react';
-import { useDeferredValue, useMemo, useState } from 'react';
+import { Search, SearchX } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
+import { useDeferredValue, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { PageHeader } from '@/components/layout/app-shell';
+import { IconButton, PRESSABLE } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Select, TextInput } from '@/components/ui/field';
 import { CardSkeleton, EmptyState, ErrorState } from '@/components/ui/states';
@@ -29,6 +38,9 @@ import {
   useUpdateNotificationSetting,
 } from '@/lib/api/hooks';
 import { cn } from '@/lib/cn';
+import { FADE, SPRING_GENTLE } from '@/lib/motion';
+import { useBlurOnTouchMove } from '@/lib/use-blur-on-touch-move';
+import { usePinned } from '@/lib/use-pinned';
 import type { NotificationSetting } from '@/lib/api/types';
 
 const WEEKDAYS = [
@@ -56,6 +68,19 @@ export function NotificationPreferencesScreen() {
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState<string | 'all'>('all');
   const deferred = useDeferredValue(search).trim();
+
+  // Der Suchmodus. Er endet nur über „Abbrechen" und nicht beim Verlassen des
+  // Felds — schon das Scrollen durch die Treffer schließt die Tastatur, und
+  // dann spränge der Kopf mitten in der Liste zurück.
+  const [searchMode, setSearchMode] = useState(false);
+  const field = useRef<HTMLInputElement>(null);
+
+  // Die Kategorien kleben beim Scrollen oben; erst dann tragen sie Fläche.
+  const bar = useRef<HTMLDivElement>(null);
+  const pinned = usePinned(bar);
+
+  // Scrollen durch die Treffer schließt die Tastatur (`use-blur-on-touch-move`).
+  useBlurOnTouchMove(searchMode);
 
   const all = useMemo(() => settings.data ?? [], [settings.data]);
 
@@ -97,41 +122,138 @@ export function NotificationPreferencesScreen() {
 
   const an = all.filter((setting) => setting.enabled).length;
 
+  /**
+   * In den Suchmodus — **mit der Tastatur im selben Tipp**, wie in der Hilfe.
+   * iOS öffnet sie nur, wenn der Fokus noch in der Geste gesetzt wird: Also
+   * zeichnet `flushSync` das Feld, und es steht dann schon oben.
+   */
+  const enterSearch = () => {
+    flushSync(() => setSearchMode(true));
+    window.scrollTo({ top: 0 });
+    field.current?.focus({ preventScroll: true });
+  };
+
+  // Abbrechen heißt auch: Der Begriff ist weg.
+  const leaveSearch = () => {
+    setSearch('');
+    setSearchMode(false);
+    field.current?.blur();
+    window.scrollTo({ top: 0 });
+  };
+
+  const onSearchKey = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'Escape') leaveSearch();
+    if (event.key === 'Enter') event.currentTarget.blur();
+  };
+
   return (
     <div>
-      <PageHeader
-        title="Präferenzen"
-        subtitle="Welche Nachrichten du bekommst"
-        back="/profil"
-      />
+      {/* Feld, Kopf und Kategorien sind ein Block — wie in der Hilfe. Im
+          Suchmodus klebt er oben, das Feld steht **vor** dem Kopf. Sonst ist
+          er `contents`, und die Kategorien kleben allein. */}
+      <div
+        className={cn(searchMode ? 'sticky top-0 z-30 bg-canvas' : 'contents')}
+      >
+        <AnimatePresence initial={false}>
+          {searchMode && (
+            <motion.div
+              key="search"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={FADE}
+              className="flex items-center px-5 pt-safe-4 pb-3"
+            >
+              <div className="relative flex-1">
+                <Search
+                  size={15}
+                  className="absolute top-1/2 left-3.5 -translate-y-1/2 text-stone-300"
+                />
+                <TextInput
+                  ref={field}
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  onKeyDown={onSearchKey}
+                  enterKeyHint="search"
+                  autoComplete="off"
+                  placeholder="Wonach suchst du?"
+                  className="pl-9"
+                  aria-label="Benachrichtigungen durchsuchen"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={leaveSearch}
+                className={cn(
+                  'pl-3 text-sm font-semibold whitespace-nowrap text-terracotta-600',
+                  PRESSABLE,
+                )}
+              >
+                Abbrechen
+              </button>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
-      <div className="space-y-4 px-5">
-        {settings.isLoading && <CardSkeleton />}
-
-        {settings.error && (
-          <ErrorState
-            error={settings.error}
-            onRetry={() => void settings.refetch()}
+        {/* Höhe statt Verschiebung, wie in der Hilfe: Ein `transform` am
+            Seiteninhalt würde zum Bezugsrahmen der `fixed`-Sheets darin. */}
+        <motion.div
+          initial={false}
+          animate={
+            searchMode
+              ? { height: 0, opacity: 0 }
+              : { height: 'auto', opacity: 1 }
+          }
+          transition={SPRING_GENTLE}
+          inert={searchMode}
+          aria-hidden={searchMode}
+          className="overflow-hidden"
+        >
+          <PageHeader
+            title="Präferenzen"
+            subtitle="Welche Nachrichten du bekommst"
+            back="/profil"
+            action={
+              all.length > 0 ? (
+                <IconButton
+                  label="Benachrichtigungen durchsuchen"
+                  onClick={enterSearch}
+                  className="border border-line bg-card"
+                >
+                  <Search size={18} />
+                </IconButton>
+              ) : undefined
+            }
           />
-        )}
 
+          {/* Eine Zahl und kein Balken: Sie beantwortet die eine Frage, die
+              man auf diesem Bildschirm sonst nur durch Scrollen beantwortet
+              — „habe ich eigentlich etwas abgeschaltet?" */}
+          {all.length > 0 && (
+            <p className="px-6 pb-3 text-[11px] text-stone-400">
+              {an} von {all.length} Arten sind an.
+            </p>
+          )}
+        </motion.div>
+
+        {/* Die Kategorien kleben beim Runterscrollen oben, mit demselben
+            Kniff wie in der Hilfe (`pt-safe-4` mit `-mt-safe-4`). */}
         {all.length > 0 && (
-          <>
-            <div className="relative">
-              <Search
-                size={15}
-                className="absolute top-1/2 left-3.5 -translate-y-1/2 text-stone-300"
-              />
-              <TextInput
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder="Wonach suchst du?"
-                className="pl-9"
-                aria-label="Benachrichtigungen durchsuchen"
-              />
-            </div>
-
-            <div className="no-scrollbar flex gap-2 overflow-x-auto">
+          <div
+            ref={bar}
+            className={cn(
+              'px-5',
+              searchMode
+                ? 'pb-3'
+                : cn(
+                    'pointer-events-none sticky top-0 z-30 -mt-safe-4 pt-safe-4 pb-3 transition-[background-color,box-shadow] duration-200',
+                    pinned
+                      ? 'bg-canvas shadow-[0_1px_0_var(--color-line)]'
+                      : 'bg-transparent',
+                  ),
+            )}
+          >
+            <div className="no-scrollbar pointer-events-auto -mx-5 flex gap-2 overflow-x-auto px-5">
               <Pill
                 active={category === 'all'}
                 onClick={() => setCategory('all')}
@@ -146,20 +268,29 @@ export function NotificationPreferencesScreen() {
                 />
               ))}
             </div>
+          </div>
+        )}
+      </div>
 
-            {/* Eine Zahl und kein Balken: Sie beantwortet die eine Frage, die
-                man auf diesem Bildschirm sonst nur durch Scrollen beantwortet
-                — „habe ich eigentlich etwas abgeschaltet?" */}
-            <p className="px-1 text-[11px] text-stone-400">
-              {an} von {all.length} Arten sind an.
-            </p>
-          </>
+      <div className="space-y-4 px-5 pt-1">
+        {settings.isLoading && <CardSkeleton />}
+
+        {settings.error && (
+          <ErrorState
+            error={settings.error}
+            onRetry={() => void settings.refetch()}
+          />
         )}
 
         {!settings.isLoading && results.length === 0 && all.length > 0 && (
           <EmptyState
-            title="Dazu gibt es keinen Schalter"
-            hint="Versuch es mit einem anderen Wort."
+            icon={<SearchX size={22} />}
+            title="Nichts gefunden"
+            hint={
+              searching
+                ? `Zu „${deferred}" gibt es keinen Schalter. Versuch es mit einem anderen Wort.`
+                : 'In diesem Bereich gibt es keinen Schalter.'
+            }
           />
         )}
 

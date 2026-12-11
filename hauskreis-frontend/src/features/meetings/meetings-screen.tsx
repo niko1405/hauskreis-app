@@ -24,6 +24,7 @@ import {
   List,
   Plus,
   Search,
+  SearchX,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { FADE, SPRING_GENTLE } from '@/lib/motion';
@@ -42,6 +43,7 @@ import { BirthdayCard } from '@/features/birthdays/birthday-card';
 import {
   useBirthdays,
   useMeetingList,
+  useMeetingSchedule,
   usePrefetchMeeting,
 } from '@/lib/api/hooks';
 import { cn } from '@/lib/cn';
@@ -293,6 +295,7 @@ export function MeetingsScreen() {
               search={search}
               searching={searching}
               onSearch={enterSearch}
+              onCreate={() => setCreating(true)}
             />
           ))}
         {view === 'planung' && <AssignmentTable />}
@@ -324,12 +327,16 @@ function MeetingListView({
   search,
   searching,
   onSearch,
+  onCreate,
 }: {
   search: string;
   searching: boolean;
   onSearch: () => void;
+  onCreate: () => void;
 }) {
   const [scope, setScope] = useState<'upcoming' | 'past'>('upcoming');
+  // Ob die App selbst Termine anlegt, ändert, was der leere Zustand sagt.
+  const autoGenerate = useMeetingSchedule().data?.data.autoGenerate ?? true;
   const deferredSearch = useDeferredValue(search);
 
   const query = useMeetingList({
@@ -432,6 +439,15 @@ function MeetingListView({
 
       {!query.isLoading && query.items.length === 0 && (
         <EmptyState
+          icon={
+            deferredSearch ? (
+              <SearchX size={22} />
+            ) : scope === 'upcoming' ? (
+              <CalendarClock size={22} />
+            ) : (
+              <CalendarCheck size={22} />
+            )
+          }
           title={
             deferredSearch
               ? 'Nichts gefunden'
@@ -440,9 +456,22 @@ function MeetingListView({
                 : 'Noch keine vergangenen Termine'
           }
           hint={
-            scope === 'upcoming'
-              ? 'Die wöchentlichen Abende werden automatisch angelegt — du kannst auch hier einen eigenen anlegen.'
-              : undefined
+            deferredSearch
+              ? `Kein Termin passt zu „${deferredSearch}".`
+              : scope === 'upcoming'
+                ? autoGenerate
+                  ? 'Die nächsten Abende legt die App von selbst an. Einen Geburtstag oder eine Freizeit trägst du selbst ein.'
+                  : 'Euren Kalender führt ihr selbst — leg den nächsten Abend gleich hier an.'
+                : 'Sobald ein Abend vorbei ist, steht er hier — samt Zusammenfassung und Liedern.'
+          }
+          action={
+            !deferredSearch &&
+            scope === 'upcoming' && (
+              <Button size="sm" onClick={onCreate}>
+                <Plus size={15} />
+                Termin anlegen
+              </Button>
+            )
           }
         />
       )}

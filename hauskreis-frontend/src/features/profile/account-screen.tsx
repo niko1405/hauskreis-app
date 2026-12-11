@@ -29,13 +29,22 @@
  * verlassen", weil es dieselbe Nachfolgefrage stellt — und weil es der
  * Austritt *ist*, nur mit dem Konto obendrauf.
  */
-import { AtSign, KeyRound, Mail } from 'lucide-react';
+import {
+  AtSign,
+  Check,
+  ChevronRight,
+  KeyRound,
+  Mail,
+  Trash2,
+} from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import { useState } from 'react';
 import { useAuth } from 'react-oidc-context';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/layout/app-shell';
-import { Card } from '@/components/ui/card';
-import { Field, TextInput } from '@/components/ui/field';
+import { Avatar } from '@/components/ui/avatar';
+import { Card, SectionTitle } from '@/components/ui/card';
+import { TextInput } from '@/components/ui/field';
 import { useToast } from '@/components/ui/toast';
 import { useUnsavedGuard } from '@/components/ui/unsaved';
 import { errorMessage } from '@/lib/api/errors';
@@ -47,6 +56,8 @@ import {
 } from '@/lib/api/hooks';
 import { CardSkeleton, ErrorState } from '@/components/ui/states';
 import { accountActionArgs } from '@/lib/auth/oidc-config';
+import { cn } from '@/lib/cn';
+import { FADE } from '@/lib/motion';
 import { useHauskreis } from '@/lib/hauskreis/hauskreis-context';
 import type { Person } from '@/lib/api/types';
 import { LeaveSheet, useDissolvesOnLeave } from './hauskreis-card';
@@ -120,6 +131,31 @@ function Loaded({
 
   useUnsavedGuard(usernameDirty || emailDirty);
 
+  const saveUsername = () =>
+    update.mutate(
+      { username: trimmedUsername },
+      {
+        onSuccess: () => toast.success('Anmeldename geändert.'),
+        // Der Server sagt genau, was an einem Namen nicht geht („3–30
+        // Zeichen: Buchstaben, Ziffern, Punkt, Strich oder Unterstrich") —
+        // dieser Satz ist besser als jeder, den wir hier zweitverwerten
+        // könnten.
+        onError: (error) => toast.error(errorMessage(error)),
+      },
+    );
+
+  const saveEmail = () =>
+    change.mutate(trimmed, {
+      onSuccess: (result) => {
+        setValue(result.email ?? '');
+        toast.success(
+          result.verificationEmailSent
+            ? 'Geändert — die Bestätigung ist unterwegs.'
+            : 'Geändert. (Keine Bestätigungsmail: Es ist ein Fehler aufgetreten.)',
+        );
+      },
+    });
+
   return (
     <div>
       <PageHeader
@@ -128,105 +164,149 @@ function Loaded({
         back="/profil"
       />
 
-      <div className="px-5">
-        <Card className="space-y-4">
-          {/* Zuerst der Anmeldename, dann die Adresse: In dieser Reihenfolge
+      <div className="space-y-8 px-5 pb-6">
+        {/* Wer man ist, bevor man etwas daran ändert — gebaut wie der Kopf
+            des Profils, nur knapper: Bild, Name, und darunter genau die
+            beiden Angaben, um die es auf dieser Seite geht. */}
+        <Card className="flex items-center gap-4">
+          <Avatar person={person} size="lg" />
+          <div className="min-w-0">
+            <p className="truncate font-serif text-lg font-bold text-stone-900">
+              {person.name}
+            </p>
+            {person.username && (
+              <p className="truncate text-xs font-semibold text-terracotta-600">
+                @{person.username}
+              </p>
+            )}
+            {email && (
+              <p className="truncate text-xs text-stone-400">{email}</p>
+            )}
+          </div>
+        </Card>
+
+        {/* Zuerst der Anmeldename, dann die Adresse: In dieser Reihenfolge
             stehen sie auch auf der Anmeldeseite, und man kann sich mit beidem
-            anmelden. */}
-          <Field
-            label="Anmeldename"
-            hint="Damit meldest du dich in der App an, du kannst auch die E-Mail Adresse verwenden."
-          >
-            <TextInput
-              value={username}
-              placeholder={
-                person.username === null
-                  ? 'Wird bei der ersten Anmeldung gesetzt'
-                  : undefined
+            anmelden. **Gespeichert wird je Feld, und der Knopf kommt erst mit
+            einer Änderung** — wie bei „Über dich" im Profil. Zwei dauerhaft
+            ausgegraute Knöpfe untereinander sahen aus wie ein Formular, das
+            nicht geht. */}
+        <section>
+          <SectionTitle>Anmeldung</SectionTitle>
+          <Card className="divide-y divide-line p-0">
+            <AccountField
+              icon={<AtSign size={17} />}
+              label="Anmeldename"
+              hint="Damit meldest du dich an — die E-Mail-Adresse geht genauso."
+              dirty={usernameDirty}
+              saving={update.isPending}
+              saveLabel="Anmeldenamen speichern"
+              onSave={saveUsername}
+            >
+              <TextInput
+                value={username}
+                autoCapitalize="none"
+                autoComplete="username"
+                placeholder={
+                  person.username === null
+                    ? 'Wird bei der ersten Anmeldung gesetzt'
+                    : undefined
+                }
+                onChange={(event) => setUsername(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' && usernameDirty) saveUsername();
+                }}
+                aria-label="Anmeldename"
+              />
+            </AccountField>
+
+            <AccountField
+              icon={<Mail size={17} />}
+              label="E-Mail"
+              hint="An die neue Adresse geht eine Bestätigung — anmelden kannst du dich sofort."
+              dirty={emailDirty}
+              saving={change.isPending}
+              saveLabel="E-Mail speichern"
+              onSave={saveEmail}
+            >
+              <TextInput
+                type="email"
+                value={value}
+                autoComplete="email"
+                onChange={(event) => setValue(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' && emailDirty) saveEmail();
+                }}
+                aria-label="E-Mail"
+              />
+            </AccountField>
+          </Card>
+        </section>
+
+        {/* Eine Zeile wie in den übrigen Listen und kein Knopf: Das Passwort
+            ändert man auf der Seite von Keycloak, man geht also hinüber —
+            dafür steht der Pfeil. */}
+        <section>
+          <SectionTitle>Sicherheit</SectionTitle>
+          <Card className="p-0">
+            <button
+              type="button"
+              onClick={() =>
+                void auth.signinRedirect(
+                  accountActionArgs('UPDATE_PASSWORD', '/konto'),
+                )
               }
-              onChange={(event) => setUsername(event.target.value)}
-            />
-          </Field>
+              className="group flex w-full items-center gap-3.5 rounded-card px-4 py-3.5 text-left transition-colors hover:bg-canvas/60 focus-visible:bg-canvas/60 focus-visible:outline-none"
+            >
+              <Tile className="border-line bg-canvas text-stone-500">
+                <KeyRound size={17} />
+              </Tile>
+              <span className="min-w-0 flex-1">
+                <span className="block font-bold text-stone-900">
+                  Passwort ändern
+                </span>
+                <span className="mt-0.5 block text-xs text-stone-400">
+                  Auf der Anmeldeseite, danach geht es hier weiter
+                </span>
+              </span>
+              <ChevronRight
+                size={16}
+                className="shrink-0 text-stone-400 transition-colors group-hover:text-terracotta-500"
+              />
+            </button>
+          </Card>
+        </section>
 
-          <Button
-            variant="secondary"
-            className="w-full"
-            disabled={!usernameDirty}
-            loading={update.isPending}
-            onClick={() =>
-              update.mutate(
-                { username: trimmedUsername },
-                {
-                  onSuccess: () => toast.success('Anmeldename geändert.'),
-                  // Der Server sagt genau, was an einem Namen nicht geht („3–30
-                  // Zeichen: Buchstaben, Ziffern, Punkt, Strich oder
-                  // Unterstrich") — dieser Satz ist besser als jeder, den wir
-                  // hier zweitverwerten könnten.
-                  onError: (error) => toast.error(errorMessage(error)),
-                },
-              )
-            }
-          >
-            <AtSign size={14} />
-            Anmeldename ändern
-          </Button>
-
-          <Field
-            label="E-Mail"
-            hint="Nach einer Änderung bekommst du eine Email-Bestätigung an die neue Adresse — anmelden kannst du dich sofort."
-          >
-            <TextInput
-              type="email"
-              value={value}
-              onChange={(event) => setValue(event.target.value)}
-            />
-          </Field>
-
-          <Button
-            variant="secondary"
-            className="w-full"
-            disabled={!emailDirty}
-            loading={change.isPending}
-            onClick={() =>
-              change.mutate(trimmed, {
-                onSuccess: (result) => {
-                  setValue(result.email ?? '');
-                  toast.success(
-                    result.verificationEmailSent
-                      ? 'Geändert — die Bestätigung ist unterwegs.'
-                      : 'Geändert. (Keine Bestätigungsmail: Es ist ein Fehler aufgetreten.)',
-                  );
-                },
-              })
-            }
-          >
-            <Mail size={14} />
-            E-Mail ändern
-          </Button>
-
-          <Button
-            variant="ghost"
-            className="w-full"
-            onClick={() =>
-              void auth.signinRedirect(
-                accountActionArgs('UPDATE_PASSWORD', '/profil'),
-              )
-            }
-          >
-            <KeyRound size={14} />
-            Passwort ändern
-          </Button>
-
-          {/* Ganz unten und in Grau: das ist nichts, was man aus Versehen
-            trifft, und nichts, wozu die Seite einlädt. Der Satz darüber
-            benennt beides — was verschwindet und was bleibt —, damit die
+        {/* Abgesetzt am Ende und in der Farbe der Gefahr, aber als Zeile und
+            nicht als roter Knopf: Es ist nichts, wozu die Seite einlädt. Der
+            Satz darunter benennt, was verschwindet und was bleibt, damit die
             Entscheidung im Sheet keine Überraschung mehr ist. */}
-          {hauskreisId && (
-            <div className="border-t border-line pt-4">
-              <p className="mb-2 text-[11px] leading-relaxed text-stone-400">
-                Konto löschen entfernt Name, Adresse und Anmeldung. Die
-                vergangenen Abende bleiben stehen — dort stehst du danach als
-                „Ehemaliges Mitglied".
+        {hauskreisId && (
+          <section>
+            <SectionTitle>Konto löschen</SectionTitle>
+            <Card className="border-alert-line p-0">
+              <button
+                type="button"
+                onClick={() => setDeleting(true)}
+                className="group flex w-full items-center gap-3.5 rounded-t-card px-4 py-3.5 text-left transition-colors hover:bg-alert-bg/60 focus-visible:bg-alert-bg/60 focus-visible:outline-none"
+              >
+                <Tile className="border-alert-line bg-alert-bg text-alert">
+                  <Trash2 size={17} />
+                </Tile>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-bold text-alert">
+                    Konto löschen
+                  </span>
+                  <span className="mt-0.5 block text-xs text-stone-400">
+                    Mit Rückfrage — es passiert noch nichts
+                  </span>
+                </span>
+                <ChevronRight size={16} className="shrink-0 text-alert/70" />
+              </button>
+              <p className="border-t border-line px-4 py-3 text-[11px] leading-relaxed text-stone-400">
+                Entfernt Name, Adresse und Anmeldung. Die vergangenen Abende
+                bleiben stehen — dort stehst du danach als „Ehemaliges
+                Mitglied".
                 {dissolves === true && (
                   <>
                     {' '}
@@ -237,16 +317,9 @@ function Loaded({
                   </>
                 )}
               </p>
-              <button
-                type="button"
-                onClick={() => setDeleting(true)}
-                className="text-xs font-semibold text-alert underline-offset-2 hover:underline"
-              >
-                Konto löschen
-              </button>
-            </div>
-          )}
-        </Card>
+            </Card>
+          </section>
+        )}
 
         {deleting && hauskreisId && (
           <LeaveSheet
@@ -257,6 +330,85 @@ function Loaded({
           />
         )}
       </div>
+    </div>
+  );
+}
+
+/** Die getönte Kachel vor einer Zeile — wie in den Listen des Profils. */
+function Tile({
+  className,
+  children,
+}: {
+  className: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        'flex size-10 shrink-0 items-center justify-center rounded-xl border',
+        className,
+      )}
+    >
+      {children}
+    </span>
+  );
+}
+
+/**
+ * Ein Feld der Anmeldung: Kachel und Name oben, darunter das Feld über die
+ * volle Breite. Der Knopf zum Speichern kommt erst, wenn sich etwas geändert
+ * hat — und fährt dann sanft herein, statt die Karte springen zu lassen.
+ */
+function AccountField({
+  icon,
+  label,
+  hint,
+  dirty,
+  saving,
+  saveLabel,
+  onSave,
+  children,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  hint: string;
+  dirty: boolean;
+  saving: boolean;
+  saveLabel: string;
+  onSave: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="space-y-3 px-4 py-4">
+      <div className="flex items-center gap-3.5">
+        <Tile className="border-terracotta-500/25 bg-terracotta-500/10 text-terracotta-500">
+          {icon}
+        </Tile>
+        <div className="min-w-0">
+          <p className="font-bold text-stone-900">{label}</p>
+          <p className="mt-0.5 text-xs leading-relaxed text-stone-400">
+            {hint}
+          </p>
+        </div>
+      </div>
+      {children}
+      <AnimatePresence initial={false}>
+        {dirty && (
+          <motion.div
+            key="save"
+            initial={{ opacity: 0, y: -4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={FADE}
+          >
+            <Button className="w-full" loading={saving} onClick={onSave}>
+              <Check size={15} />
+              {saveLabel}
+            </Button>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
