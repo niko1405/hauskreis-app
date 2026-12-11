@@ -61,6 +61,7 @@ import {
 import { cn } from '@/lib/cn';
 import { formatDay } from '@/lib/date';
 import { useBlurOnTouchMove } from '@/lib/use-blur-on-touch-move';
+import { usePinned } from '@/lib/use-pinned';
 import { useOwnSongIds, useOwnSongs } from '@/lib/own-songs/use-own-songs';
 import type { SongListParams } from '@/lib/api/params';
 import type { SongListItem, TopicListItem } from '@/lib/api/types';
@@ -126,42 +127,12 @@ export function ArchiveScreen() {
   const field = useRef<HTMLInputElement>(null);
 
   /**
-   * Ob die Kapsel gerade oben klebt — auch ohne Suchmodus.
-   *
-   * Wer im Archiv nach unten scrollt, behält die Kategorien oben, statt sie
-   * mit dem Kopf aus dem Bild zu schieben. Erst dann braucht die Zeile eine
-   * Fläche und einen Haarstrich; in Ruhe liegt sie durchsichtig über dem Ende
-   * des Kopfs. Gefragt wird die Zeile selbst: `sticky` hält sie bei 0, sobald
-   * sie dort ankommt — gedrosselt auf ein Bild wie in `use-header-scroll.ts`.
+   * Ob die Kapsel gerade oben klebt — auch ohne Suchmodus. Wer im Archiv nach
+   * unten scrollt, behält die Kategorien oben, statt sie mit dem Kopf aus dem
+   * Bild zu schieben.
    */
   const bar = useRef<HTMLDivElement>(null);
-  const [pinned, setPinned] = useState(false);
-
-  useEffect(() => {
-    let frame = 0;
-
-    const read = () => {
-      frame = 0;
-      const element = bar.current;
-      if (!element) return;
-      setPinned(Math.abs(element.getBoundingClientRect().top) < 1);
-    };
-
-    const onScroll = () => {
-      if (frame !== 0) return;
-      frame = requestAnimationFrame(read);
-    };
-
-    read();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll);
-
-    return () => {
-      window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onScroll);
-      if (frame !== 0) cancelAnimationFrame(frame);
-    };
-  }, []);
+  const pinned = usePinned(bar);
 
   // Wer sucht, will oben das Feld sehen und nicht Glocke und Gruppe darüber.
   useEffect(() => {

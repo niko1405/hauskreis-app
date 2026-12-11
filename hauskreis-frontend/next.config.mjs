@@ -58,7 +58,7 @@ const isProduction = process.env.NODE_ENV === 'production';
  * — der Glob läuft nur, wenn das Feld fehlt). Wer eines setzt, muss das andere
  * mitliefern; sonst fallen Icons und Manifest lautlos aus dem Precache.
  *
- * Zwei Ausnahmen:
+ * Drei Ausnahmen:
  *
  * 1. **Namen mit `_` am Anfang.** Gemeint ist `_headers`. Für Cloudflare Pages
  *    ist das keine Datei, sondern eine Anweisung — Pages liest sie beim Deploy
@@ -71,12 +71,21 @@ const isProduction = process.env.NODE_ENV === 'production';
  *    einschalten, und offline kam eine leere Seite statt der App.
  * 2. **Der Worker selbst.** `swDest` schreibt ihn nach `public/`, er darf sich
  *    nicht in seine eigene Liste aufnehmen.
+ * 3. **Die Videos** (`public/videos/`, die Anleitungen zum Installieren). Gut
+ *    30 MB, die jedes Gerät beim ersten Start laden müsste, ob es sie je
+ *    abspielt oder nicht. Sie kommen erst beim Abspielen, und der Worker lässt
+ *    sie ganz in Ruhe (`sw.ts`).
  */
 function publicFiles(dir = 'public', prefix = '') {
   const skip = /^(sw\.js(\.map)?|swe-worker-.*\.js)$/;
 
   return readdirSync(path.join(process.cwd(), dir), { withFileTypes: true })
-    .filter((entry) => !entry.name.startsWith('_') && !skip.test(entry.name))
+    .filter(
+      (entry) =>
+        !entry.name.startsWith('_') &&
+        !skip.test(entry.name) &&
+        !(prefix === '' && entry.name === 'videos'),
+    )
     .flatMap((entry) => {
       const relative = `${prefix}/${entry.name}`;
       if (entry.isDirectory()) {

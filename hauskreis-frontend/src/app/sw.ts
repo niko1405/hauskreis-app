@@ -106,6 +106,26 @@ function originOf(value: string | undefined): string | null {
   }
 }
 
+/**
+ * Die Videos (`public/videos/`) laufen am Worker vorbei — **vor** Serwist
+ * registriert, damit dessen Regeln sie gar nicht erst sehen.
+ *
+ * `defaultCache` legte sie sonst in einen eigenen Speicher (`CacheFirst`),
+ * und das Öffnen eines Videos aus der Anleitung ist eine Navigation, die in
+ * `pages` landete: 16 MB für eine Seite, die man einmal ansieht. Dazu kommt,
+ * dass Safari ein Video in Stücken lädt (`Range`), und am zuverlässigsten
+ * beantwortet das der Server selbst. Ohne `respondWith` tut er das.
+ */
+self.addEventListener('fetch', (event) => {
+  const url = new URL(event.request.url);
+  if (
+    url.origin === self.location.origin &&
+    url.pathname.startsWith('/videos/')
+  ) {
+    event.stopImmediatePropagation();
+  }
+});
+
 serwist.addEventListeners();
 
 /**

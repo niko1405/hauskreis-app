@@ -30,15 +30,20 @@ export function MembersCard() {
   // die einzigen beiden, die „wer ist eingeladen" beantworten sollen.
   const members = people.data ?? [];
 
+  // Eine Liste in einer Karte, wie die Ideen darüber — kein Stapel Kästen.
   return (
     <section>
-      <SectionTitle>
-        Alle Mitglieder{members.length > 0 && ` (${members.length})`}
+      <SectionTitle count={members.length > 0 ? members.length : undefined}>
+        Alle Mitglieder
       </SectionTitle>
-      <Card className="space-y-2">
-        {people.isLoading && <Skeleton className="h-24 w-full" />}
+      <Card className="overflow-hidden p-0">
+        {people.isLoading && (
+          <div className="p-5">
+            <Skeleton className="h-24 w-full" />
+          </div>
+        )}
 
-        <ul className="space-y-2">
+        <ul className="divide-y divide-line">
           {members.map((person) => (
             <MemberRow key={person.id} person={person} />
           ))}
@@ -121,7 +126,7 @@ function MemberRow({ person }: { person: PersonListEntry }) {
   return (
     <li
       className={cn(
-        'flex gap-2 rounded-md border border-line p-3 sm:flex-row sm:items-center sm:gap-3',
+        'flex gap-2 px-4 py-3 sm:flex-row sm:items-center sm:gap-3',
         inline ? 'flex-row items-center' : 'flex-col',
       )}
     >

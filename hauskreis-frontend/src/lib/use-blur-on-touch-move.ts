@@ -13,7 +13,7 @@
  * weitertippen. Den Suchmodus beendet das nicht; weitertippen heißt einmal ins
  * Feld tippen.
  *
- * Gebraucht im Archiv und auf „Termine".
+ * Gebraucht im Archiv, auf „Termine" und in der Hilfe.
  */
 import { useEffect } from 'react';
 

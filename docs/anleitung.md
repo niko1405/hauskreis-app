@@ -35,10 +35,14 @@ E-Mail-Adresse** — beides funktioniert.
 Mach das **vor** Kapitel 3. Acts2 gibt es nicht im App Store, sie läuft im
 Browser und lässt sich von dort ablegen:
 
-- **iPhone:** In **Safari** öffnen, unten auf **Teilen** tippen, dann **„Zum
-  Home-Bildschirm"**.
+- **iPhone:** In **Safari** öffnen, im Menü neben der Adresse auf **Teilen**
+  tippen, dann **„Zum Home-Bildschirm"** und **„Hinzufügen"**.
 - **Android:** Chrome bietet „App installieren" meistens von selbst an, sonst
   steht es im Menü oben rechts.
+
+Ein Video zeigt jeden Handgriff, für iPhone und Android (1 Min.):
+<https://acts2.de/videos/installieren.mp4>. In der App unter Profil → Hilfe
+gibt es auch eins nur für dein Telefon.
 
 **Warum das wichtig ist:** Auf dem iPhone schaltet Apple Benachrichtigungen im
 normalen Safari-Tab ab. Wenn du die App nicht vom Startbildschirm startest,

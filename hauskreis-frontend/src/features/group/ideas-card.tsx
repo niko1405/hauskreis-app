@@ -16,17 +16,24 @@
  * **Die Knöpfe liegen hinter einem Wisch nach links** (`SwipeActions`), wie an
  * den anderen Listen. Ein dauerhafter Papierkorb am Rand einer Liste, durch
  * die man scrollt, träfe der Daumen zuverlässiger als den Text.
+ *
+ * **Eine Liste und kein Stapel Kästen**: eine Karte, Trennlinien, vorn die
+ * Nummer und rechts, wer es aufgeschrieben hat. **Die Nummer ist der Haken** —
+ * ein Tipp darauf hakt ab, und an ihrer Stelle steht dann ✓. Ein Kästchen
+ * daneben wäre dieselbe Frage zweimal gestellt. Am Rechner wird sie beim
+ * Überfahren zum Haken; auf dem Telefon sagt es das (i) am Titel.
  */
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { Check, Lightbulb, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Button, IconButton } from '@/components/ui/button';
+import { Button, IconButton, PRESSABLE } from '@/components/ui/button';
 import { Card, SectionTitle } from '@/components/ui/card';
 import { useConfirm } from '@/components/ui/confirm';
 import { Field, TextArea, TextInput } from '@/components/ui/field';
 import { Sheet } from '@/components/ui/sheet';
-import { CardSkeleton } from '@/components/ui/states';
+import { EmptyState, Skeleton } from '@/components/ui/states';
 import { SwipeActions } from '@/components/ui/swipe-actions';
 import { cn } from '@/lib/cn';
+import { shortName } from '@/lib/person';
 import {
   useCreateIdea,
   useDeleteIdea,
@@ -43,53 +50,71 @@ export function IdeasCard() {
   const [sheet, setSheet] = useState<{ open: boolean; idea: GroupIdea | null }>(
     { open: false, idea: null },
   );
+  const add = () => setSheet({ open: true, idea: null });
 
-  const open = (ideas.data ?? []).filter((idea) => idea.doneAt === null);
-  const done = (ideas.data ?? []).filter((idea) => idea.doneAt !== null);
+  // Die Reihenfolge kommt vom Server: offene oben, die neueste zuerst, darunter
+  // das zuletzt Abgehakte. Erledigtes bleibt stehen, aber rückt weg — es ist
+  // Gedächtnis und nicht Aufgabe.
+  const all = ideas.data ?? [];
+  const done = all.filter((idea) => idea.doneAt !== null).length;
+
+  // Die Nummer zählt nur die offenen: Sie ist die Reihenfolge dessen, was
+  // noch ansteht. Erledigtes trägt stattdessen den Haken.
+  let position = 0;
+  const rows = all.map((idea) => ({
+    idea,
+    number: idea.doneAt === null ? ++position : null,
+  }));
 
   return (
     <section>
-      <div className="flex items-center justify-between gap-4">
-        <SectionTitle>Ideen &amp; Aktionen</SectionTitle>
-        <IconButton
-          label="Idee hinzufügen"
-          onClick={() => setSheet({ open: true, idea: null })}
-        >
-          <Plus size={16} />
-        </IconButton>
-      </div>
+      <SectionTitle
+        count={all.length > 0 ? `${done}/${all.length}` : undefined}
+        info="Ein Tipp auf die Nummer hakt eine Idee ab, ein zweiter öffnet sie wieder. Wisch eine Zeile nach links, um sie zu ändern oder zu löschen."
+        action={
+          <IconButton
+            label="Idee hinzufügen"
+            onClick={add}
+            className="border border-line bg-card text-terracotta-500 shadow-sm hover:bg-terracotta-500/10 hover:text-terracotta-600"
+          >
+            <Plus size={17} />
+          </IconButton>
+        }
+      >
+        Ideen &amp; Aktionen
+      </SectionTitle>
 
-      <Card className="space-y-2">
-        {ideas.isLoading && <CardSkeleton />}
-
-        {!ideas.isLoading && open.length === 0 && done.length === 0 && (
-          <p className="py-4 text-center text-sm text-stone-400">
-            Noch nichts vorgenommen. Was wolltet ihr schon immer mal machen?
-          </p>
-        )}
-
-        {open.map((idea) => (
-          <Row
-            key={idea.id}
-            idea={idea}
-            onEdit={() => setSheet({ open: true, idea })}
-          />
-        ))}
-
-        {/* Erledigtes bleibt stehen, aber rückt weg: Es ist Gedächtnis und
-            nicht Aufgabe. Eine Trennlinie statt eines zweiten Abschnitts —
-            es ist dieselbe Liste. */}
-        {done.length > 0 && open.length > 0 && (
-          <div className="border-t border-line pt-2" />
-        )}
-        {done.map((idea) => (
-          <Row
-            key={idea.id}
-            idea={idea}
-            onEdit={() => setSheet({ open: true, idea })}
-          />
-        ))}
-      </Card>
+      {ideas.isLoading ? (
+        <Card className="space-y-3">
+          <Skeleton className="h-5 w-2/3" />
+          <Skeleton className="h-5 w-1/2" />
+        </Card>
+      ) : all.length === 0 ? (
+        <EmptyState
+          icon={<Lightbulb size={22} />}
+          title="Noch keine Ideen"
+          hint="Was wolltet ihr schon immer mal zusammen machen?"
+          action={
+            <Button variant="secondary" size="sm" onClick={add}>
+              <Plus size={14} /> Erste Idee aufschreiben
+            </Button>
+          }
+        />
+      ) : (
+        <Card className="overflow-hidden p-0">
+          <ul className="divide-y divide-line">
+            {rows.map(({ idea, number }) => (
+              <li key={idea.id}>
+                <Row
+                  idea={idea}
+                  number={number}
+                  onEdit={() => setSheet({ open: true, idea })}
+                />
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
 
       <IdeaSheet
         open={sheet.open}
@@ -205,7 +230,16 @@ function IdeaSheet({
   );
 }
 
-function Row({ idea, onEdit }: { idea: GroupIdea; onEdit: () => void }) {
+function Row({
+  idea,
+  number,
+  onEdit,
+}: {
+  idea: GroupIdea;
+  /** Platz unter den offenen; `null` bei einer erledigten. */
+  number: number | null;
+  onEdit: () => void;
+}) {
   const update = useUpdateIdea();
   const remove = useDeleteIdea();
   const confirm = useConfirm();
@@ -226,9 +260,10 @@ function Row({ idea, onEdit }: { idea: GroupIdea; onEdit: () => void }) {
     if (ok) remove.mutate(idea.id);
   };
 
+  const label = done ? `${idea.title} wieder öffnen` : `${idea.title} abhaken`;
+
   return (
     <SwipeActions
-      className="-mx-2 rounded-md"
       actions={[
         {
           icon: <Pencil size={14} />,
@@ -248,24 +283,44 @@ function Row({ idea, onEdit }: { idea: GroupIdea; onEdit: () => void }) {
           : []),
       ]}
     >
-      <div className="flex items-start gap-3 px-2 py-1.5">
-        <input
-          type="checkbox"
-          checked={done}
+      {/* Die Fläche bleibt, denn beim Wischen liegen die Knöpfe darunter. */}
+      <div className="flex items-center gap-2 bg-card py-2.5 pr-4 pl-2">
+        {/* Die Nummer ist der Haken. 40 Pixel Fläche, damit der Daumen sie
+            trifft, auch wenn nur zwei Ziffern darin stehen. */}
+        <button
+          type="button"
+          aria-label={label}
+          aria-pressed={done}
+          title={done ? 'Wieder öffnen' : 'Abhaken'}
           disabled={update.isPending}
-          aria-label={
-            done ? `${idea.title} wieder öffnen` : `${idea.title} abhaken`
-          }
-          onChange={(event) =>
-            update.mutate({ idea, input: { done: event.target.checked } })
-          }
-          className="mt-0.5 h-5 w-5 shrink-0 rounded border-line-strong text-terracotta-500 focus:ring-terracotta-500"
-        />
+          onClick={() => update.mutate({ idea, input: { done: !done } })}
+          className={cn(
+            'group/check flex size-10 shrink-0 items-center justify-center rounded-full transition-colors',
+            PRESSABLE,
+            'hover:bg-terracotta-500/10 focus-visible:ring-2 focus-visible:ring-terracotta-500 focus-visible:outline-none',
+            done ? 'text-stone-400' : 'text-terracotta-500',
+          )}
+        >
+          {done ? (
+            <Check size={16} strokeWidth={2.5} />
+          ) : (
+            <>
+              <span className="font-mono text-xs font-semibold tabular-nums group-hover/check:hidden">
+                {String(number ?? 0).padStart(2, '0')}
+              </span>
+              <Check
+                size={16}
+                strokeWidth={2.5}
+                className="hidden group-hover/check:block"
+              />
+            </>
+          )}
+        </button>
 
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 py-0.5">
           <p
             className={cn(
-              'text-sm leading-snug font-semibold',
+              'text-[15px] leading-snug font-bold break-words',
               done ? 'text-stone-400 line-through' : 'text-stone-800',
             )}
           >
@@ -274,21 +329,31 @@ function Row({ idea, onEdit }: { idea: GroupIdea; onEdit: () => void }) {
           {idea.note && (
             <p
               className={cn(
-                'mt-0.5 text-xs leading-relaxed',
+                'mt-0.5 text-[13px] leading-relaxed whitespace-pre-line',
                 done ? 'text-stone-400' : 'text-stone-500',
               )}
             >
               {idea.note}
             </p>
           )}
-          <p className="mt-0.5 text-[11px] text-stone-400">
-            {/* „Ehemaliges Mitglied" steht hier bewusst nicht: Wer sein Konto
-              löscht, verliert die Zuschreibung an der Idee ganz (`SetNull`).
-              Eine Idee ohne Urheber ist immer noch eine Idee. */}
-            {idea.createdBy ? `von ${idea.createdBy.name}` : 'von jemandem'}
-            {done && idea.doneBy && ` · erledigt von ${idea.doneBy.name}`}
-          </p>
         </div>
+
+        {/* „Ehemaliges Mitglied" steht hier bewusst nicht: Wer sein Konto
+            löscht, verliert die Zuschreibung an der Idee ganz (`SetNull`).
+            Eine Idee ohne Urheber ist immer noch eine Idee — dann steht
+            rechts eben nichts. Wer abgehakt hat, steht im `title`. */}
+        {idea.createdBy && (
+          <span
+            className="shrink-0 text-xs text-stone-400"
+            title={
+              done && idea.doneBy
+                ? `von ${idea.createdBy.name} · erledigt von ${idea.doneBy.name}`
+                : `von ${idea.createdBy.name}`
+            }
+          >
+            {shortName(idea.createdBy.name)}
+          </span>
+        )}
       </div>
     </SwipeActions>
   );

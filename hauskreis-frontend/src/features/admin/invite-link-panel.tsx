@@ -197,13 +197,13 @@ export function InviteLinkPanel() {
 }
 
 /**
- * Der Link selbst, und wie er weiterkommt.
+ * Wie ein Link weiterkommt — hier und beim Gründen (`founding-screen.tsx`).
  *
  * „Teilen" öffnet auf dem Telefon das Menü des Systems — WhatsApp, Signal,
  * Nachrichten —, und dort will der Link hin. Wo es das nicht gibt (am
  * Rechner), bleibt „Kopieren".
  */
-function ActiveLink({ link }: { link: InviteLink }) {
+export function useInviteLinkSharing(link: InviteLink) {
   const { hauskreis } = useHauskreis();
   const toast = useToast();
 
@@ -237,6 +237,13 @@ function ActiveLink({ link }: { link: InviteLink }) {
       await copy();
     }
   };
+
+  return { url, canShare, share, copy };
+}
+
+/** Der Link selbst, und wie er weiterkommt. */
+function ActiveLink({ link }: { link: InviteLink }) {
+  const { url, canShare, share, copy } = useInviteLinkSharing(link);
 
   return (
     <div className="space-y-3">

@@ -120,7 +120,7 @@ export function useSlides(isAdmin: boolean): Slide[] {
           backdrop: 'admin',
           forAdmins: true,
           title: 'Wann ihr euch trefft',
-          text: `Stell Wochentag, Uhrzeit und Abstand ein — die App legt die Abende dann selbst an, immer sieben im Voraus${schedule.praiseEvenings ? ', den letzten im Monat als Lobpreisabend' : ''}. Führt ihr euren Kalender lieber selbst, schaltest du das ab.`,
+          text: `Stell Wochentag, Uhrzeit und Abstand ein und leg die ersten Abende gleich darunter an — danach hält die App selbst sieben im Voraus bereit${schedule.praiseEvenings ? ', den letzten im Monat als Lobpreisabend' : ''}. Führt ihr euren Kalender lieber selbst, schaltest du das ab.`,
           art: (
             <ScheduleArt
               weekday={schedule.weekday}

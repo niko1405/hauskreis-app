@@ -1878,6 +1878,17 @@ und bricht ab, sobald eine webpack-Konfiguration vorliegt. Deshalb hängt
 `next.config.mjs` das Plugin nur für Produktion ein, und `pnpm build` läuft mit
 `--webpack`. `pnpm dev` bleibt dadurch auf Turbopack.
 
+**Die Videos unter `public/videos/` gehen am Worker vorbei.** `publicFiles()` in
+`next.config.mjs` lässt den Ordner aus dem Precache — 34 MB lüde sonst jede
+Installation vorab —, und `sw.ts` registriert **vor** Serwist einen
+`fetch`-Listener, der für `/videos/` `stopImmediatePropagation()` ruft, ohne zu
+antworten. Serwist sieht die Anfrage dann nicht, und der Browser fragt den
+Server: `defaultCache` legte die Dateien sonst per `CacheFirst` ab (oder, beim
+direkten Öffnen aus der Anleitung, als Navigation in `pages`), und Safari lädt
+ein Video in `Range`-Stücken, die der Server selbst am zuverlässigsten
+beantwortet. Jede Datei bleibt unter der Grenze von Cloudflare Pages (25 MiB).
+Die Standbilder daneben (`*.jpg`) sind das Titelbild bei 2,5 s, 1280×720.
+
 Die Symbole unter `public/icons/` stammen aus `node scripts/make-icons.mjs` —
 einmal laufen lassen und einchecken, zur Bauzeit wird das Skript nicht gebraucht.
 
@@ -2023,15 +2034,35 @@ in `globals.css`: Navigation, Kopfleiste, Zurück-Pfeil und der Druckknopf selbs
 verschwinden — ein Knopf auf Papier ist ein Fehler —, Rahmen und Schatten fallen
 weg, und `break-inside: avoid` hält einen Abschnitt zusammen.
 
+**Videos.** Ein Eintrag kann ein `attachment` tragen (`faq-content.ts`); bisher
+gibt es eins, `'install-video'` am Eintrag zum Startbildschirm. Die Hilfe zeigt
+dort `InstallVideo` (`install-video.tsx`): das Video für das eigene Telefon
+(`usePlatform` aus `lib/platform.ts`, auf dem Server und bis zur Hydration
+`null` — so lange steht ein Platzhalter in Videogröße da), mit einem Knopf für
+das andere, am Rechner das gemeinsame. Die Anleitung zeigt stattdessen
+`GuideVideoLink`: einen Link auf das gemeinsame Video mit ausgeschriebener
+Adresse, weil sie gedruckt wird. Die Adresse ist absolut
+(`https://acts2.de/videos/installieren.mp4`): Das PDF hat keinen Ursprung. Die
+Videos haben keine Tonspur, deshalb steht `jsx-a11y/media-has-caption` dort
+ausgeschaltet.
+
 ## Gründen und die Einführung
 
 **Gründen** ist `/gruenden` (`features/onboarding/founding-screen.tsx`), neben
 `app/(app)/` wie `/beitreten`: Dort sitzt `AuthGate`, und der zeigt ohne
 Hauskreis den Einstieg und mit Hauskreis die App — beides an der Stelle, an der
-hier die Schritte stehen. Drei Schritte: Name und Beschreibung, Einladen (per
-Link über `InviteLinkPanel`, per Mail über `useEmailInvite` — dieselben Bauteile
-wie in der Verwaltung), Anleitung (`GuideArticle` aus `guide-screen.tsx`, also
-derselbe Artikel wie `/anleitung`). Der Schritt steht in der Adresse
+hier die Schritte stehen. Drei Schritte: Name und Beschreibung, Einladen,
+Anleitung (`GuideArticle` aus `guide-screen.tsx`, also derselbe Artikel wie
+`/anleitung`).
+
+**Einladen ist bewusst ärmer als `InviteLinkPanel`**: kein „Per Link | Per
+E-Mail", keine Laufzeit, kein Erneuern und Abschalten. Ohne Link steht dort ein
+gefüllter Knopf (`useReplaceInviteLink` mit sieben Tagen), mit Link der Link in
+einer Zeile und „Link teilen" — dieselbe Logik wie in der Verwaltung, aus
+`useInviteLinkSharing` in `invite-link-panel.tsx`. Darunter „Per E-Mail
+einladen" als leiser Knopf; ein Tipp macht ihn zum Feld und fokussiert es im
+selben Tipp (`flushSync`, dann `focus` — `autoFocus` verbietet der Lint).
+Eingeladen wird immer als Mitglied. Der Schritt steht in der Adresse
 (`?schritt=einladen`, `replaceState`), und die Seite schickt jeden auf `/`
 zurück, der dort nichts zu suchen hat: nicht angemeldet, schon in einem
 Hauskreis beim ersten Schritt, ohne Hauskreis oder ohne Admin-Recht bei den
@@ -2132,7 +2163,13 @@ einklappt; es ist also vom ersten Bild an oben, und iOS verschiebt beim
 Fokussieren nichts. Das Archiv braucht dafür ein Hilfsfeld, weil sein Feld in
 Ruhe unter dem Kopf steht.
 
-Beide Suchmodi schließen die Tastatur beim Scrollen über
+**Die Hilfe** (`help-screen.tsx`) folgt dem Muster von „Termine": Lupe im
+`PageHeader`, das Feld vor dem Kopf, Kopf und „Einführung ansehen" klappen ein.
+Die Kategorie-Pillen kleben auch ohne Suche und bekommen erst klebend Fläche —
+gemessen mit `lib/use-pinned.ts`, das dafür aus dem Archiv herausgelöst ist. Mit
+Begriff stehen die Treffer als eine Liste da, aufgeklappt.
+
+Alle drei Suchmodi schließen die Tastatur beim Scrollen über
 `lib/use-blur-on-touch-move.ts`.
 
 ## Kopfleiste: weg oder nur ganz oben
@@ -2172,6 +2209,13 @@ Ist gleich sind — und meldet `useUnsavedGuard` an.
   Rotation, die bis eben galt.
 - **Aktionen bleiben Aktionen**: einladen (ein Sheet), Rechte, entfernen,
   „Nächste Runde vorziehen", die Läufe.
+- **„Termine jetzt anlegen" steht im Termin-Rhythmus** (`GenerateMeetings` in
+  `maintenance-admin.tsx`), nicht unter „Läufe": Dort sucht man es beim ersten
+  Mal. Ob der Kalender leer ist, liest es aus `useHome()` (kein laufender, kein
+  nächster Termin) — `useAdminData` wartet deshalb auch auf „Heute", sonst
+  spränge die Karte von der leisen Zeile zur hervorgehobenen Fläche. Weicht der
+  Entwurf der Karte ab, ist der Knopf gesperrt: Der Lauf liest den
+  gespeicherten Rhythmus.
 
 **Das (i)** (`components/ui/info-tip.tsx`) trägt die Einzelheiten, damit unter
 jeder Einstellung höchstens ein kurzer Satz steht. Ein Tipp öffnet die Blase,
@@ -2228,8 +2272,8 @@ Jahr anfasst.
 **Die Benachrichtigungs-Arten** (`features/profile/notification-preferences-screen.tsx`,
 Route `/benachrichtigungen`). Zwanzig Schalter untereinander sind keine Liste
 mehr, sondern eine Wand — man findet den einen nicht, den man sucht. Der
-Bildschirm ist gebaut wie die Hilfe: Suchfeld, Kategorie-Pillen, Gruppen mit
-Überschrift. Gefiltert wird **im Gerät** (dieselbe `normalize`-Rechnung: klein,
+Bildschirm ist gebaut wie die Hilfe — Suchfeld, Kategorie-Pillen, Gruppen mit
+Überschrift —, nur ohne eigenen Suchmodus: Das Feld steht dort immer da. Gefiltert wird **im Gerät** (dieselbe `normalize`-Rechnung: klein,
 ohne Akzente); die zwanzig Einträge liegen ohnehin im Cache, und eine Anfrage pro
 Tastendruck für eine Liste, die auf einen Bildschirm passt, wäre Aufwand ohne
 Gegenwert.
