@@ -31,11 +31,10 @@ export function AppearanceCard() {
 
   return (
     <section>
-      <SectionTitle>Darstellung</SectionTitle>
+      <SectionTitle info="Gilt nur auf diesem Gerät — am Rechner oder auf einem zweiten Telefon stellst du es dort eigens ein.">
+        Darstellung
+      </SectionTitle>
       <Card className="space-y-2">
-        <p className="text-[11px] leading-relaxed text-stone-400">
-          Gilt nur auf diesem Gerät:
-        </p>
         <div
           role="radiogroup"
           aria-label="Darstellung"

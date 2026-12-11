@@ -21,7 +21,7 @@ import { cn } from '@/lib/cn';
  * nur sagt, wer an etwas arbeitet (`PersonBubble`).
  *
  * `tail` sagt, wo der Sprecher steht: `left` neben der Blase (Gesicht links,
- * Blase rechts), `top` darüber — in der Zusagenliste hängt der Satz unter dem
+ * Blase rechts), `right` gespiegelt, `top` darüber — in der Zusagenliste hängt der Satz unter dem
  * Namen, und der Zipfel zeigt nach oben auf ihn. `size="sm"` ist die knappe
  * Fassung für Listen, in denen die Blase nur einen Satz trägt.
  */
@@ -33,7 +33,7 @@ export function SpeechBubble({
   children,
 }: {
   surface?: 'warm' | 'card';
-  tail?: 'left' | 'top';
+  tail?: 'left' | 'right' | 'top';
   size?: 'sm' | 'md';
   className?: string;
   children: React.ReactNode;
@@ -42,16 +42,16 @@ export function SpeechBubble({
     surface === 'card' ? 'bg-card border-line' : 'bg-bubble border-bubble-line';
 
   return (
-    <div className={cn('relative min-w-0', tail === 'left' && 'flex-1')}>
+    <div className={cn('relative min-w-0', tail !== 'top' && 'flex-1')}>
       <span
         aria-hidden
         className={cn(
-          'absolute size-2.5 rotate-45 border-l',
-          // Links: auf Höhe der ersten Zeile aus der Blase heraus. Oben: kurz
-          // hinter der Ecke nach oben heraus, zum Namen darüber.
-          tail === 'left'
-            ? 'top-3 -left-[5px] border-b'
-            : '-top-[5px] left-4 border-t',
+          'absolute size-2.5 rotate-45',
+          // Seitlich: auf Höhe der ersten Zeile aus der Blase heraus. Oben:
+          // kurz hinter der Ecke nach oben heraus, zum Namen darüber.
+          tail === 'left' && 'top-3 -left-[5px] border-b border-l',
+          tail === 'right' && 'top-3 -right-[5px] border-t border-r',
+          tail === 'top' && '-top-[5px] left-4 border-t border-l',
           fill,
         )}
       />
@@ -62,6 +62,7 @@ export function SpeechBubble({
           // die knappe Fassung bekommt deshalb einen kleineren.
           size === 'sm' ? 'rounded-xl px-3 py-1.5' : 'rounded-lg px-3.5 py-2.5',
           tail === 'left' && 'rounded-tl-none',
+          tail === 'right' && 'rounded-tr-none',
           fill,
           className,
         )}
