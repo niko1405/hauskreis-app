@@ -19,7 +19,10 @@ import { Avatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { PRESSABLE } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { SpeechBubble } from '@/components/ui/speech-bubble';
 import { formatDayFull, formatDayMonth } from '@/lib/date';
+import { firstName } from '@/lib/person';
+import { useBirthdays } from '@/lib/api/hooks';
 import { cn } from '@/lib/cn';
 import type { BirthdayOccasion } from '@/lib/api/types';
 
@@ -30,104 +33,125 @@ export function BirthdayCard({
   occasion: BirthdayOccasion;
   className?: string;
 }) {
+  const today = occasion.daysUntil === 0;
+
+  // Das Gesicht steht vor der Karte, und die Karte ist eine Sprechblase:
+  // Ein Geburtstag ist ein Mensch, und was darin steht, ist das, was man über
+  // ihn wissen will. Am Tag selbst wird die Blase warm statt neutral — eine
+  // eigene Randfarbe passte nicht zum Zipfel, der aus derselben Fläche ist.
   return (
     <Link
       href={`/geburtstag?id=${occasion.id}`}
-      className={cn('block', PRESSABLE)}
+      className={cn('group flex items-start gap-3', PRESSABLE, className)}
     >
-      <Card
-        className={cn(
-          'transition-colors hover:border-terracotta-400',
-          occasion.daysUntil === 0 &&
-            'border-terracotta-400 bg-terracotta-50/50',
-          className,
-        )}
+      <Avatar
+        person={occasion.person}
+        size="md"
+        zoomable={false}
+        className="mt-0.5"
+      />
+
+      <SpeechBubble
+        surface={today ? 'warm' : 'card'}
+        className="rounded-[20px] rounded-tl-none px-4 py-3 shadow-sm shadow-stone-200/40 transition-colors group-hover:border-line-strong"
       >
-        <div className="flex items-center gap-3">
-          <Avatar person={occasion.person} size="md" zoomable={false} />
-
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-bold text-stone-800">
-              {occasion.person.name}
-              {occasion.age !== null && (
-                <span className="ml-1.5 font-normal text-stone-400">
-                  wird {occasion.age}
-                </span>
-              )}
-            </p>
-            <p className="mt-0.5 flex items-center gap-1.5 text-[11px] text-stone-400">
-              <Cake size={11} />
-              {formatDayMonth(occasion.occursOn)} ·{' '}
-              {countdown(occasion.daysUntil)}
-            </p>
-          </div>
-
-          {occasion.daysUntil === 0 && (
+        {/* Oben wer und wann, rechts daneben wie lange noch — klein, denn
+            das Datum darunter sagt es schon; „in 2 Mon." ist die Einordnung,
+            nicht die Auskunft. */}
+        <div className="flex items-start gap-2">
+          <p className="min-w-0 flex-1 truncate font-bold text-stone-900">
+            {occasion.person.name}
+            {occasion.age !== null && (
+              <span className="ml-1.5 text-sm font-normal text-stone-400">
+                wird {occasion.age}
+              </span>
+            )}
+          </p>
+          {today ? (
             <Badge variant="terracotta">heute</Badge>
+          ) : (
+            <span className="shrink-0 pt-0.5 text-[11px] font-semibold text-stone-400 tabular-nums">
+              {countdownShort(occasion.daysUntil)}
+            </span>
           )}
         </div>
+        <p className="mt-0.5 text-xs text-stone-400">
+          {formatDayMonth(occasion.occursOn)}
+        </p>
 
-        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-line pt-3">
-          <Duty occasion={occasion} />
-          <GiftLine occasion={occasion} />
-        </div>
-      </Card>
+        <GiftPill occasion={occasion} />
+      </SpeechBubble>
     </Link>
   );
 }
 
-/** Wer das Geschenk besorgt — oder dass es niemand tut. */
-function Duty({ occasion }: { occasion: BirthdayOccasion }) {
-  if (!occasion.responsible) {
-    return (
-      <span className="text-[11px] text-stone-400">
-        Niemand für das Geschenk eingeteilt
-      </span>
-    );
-  }
+/**
+ * Wer das Geschenk besorgt und was es wird — **eine** Pille unter dem Namen
+ * statt zweier Zeilen über die volle Breite mit Trennstrich darüber. Vorn das
+ * Geschenk und der Vorname, hinter einem feinen Strich das Geschenk selbst
+ * oder „noch nichts ausgesucht".
+ *
+ * Für den eigenen Geburtstag steht dort nur, wer besorgt — nicht einmal
+ * „noch offen": Auch das wäre schon eine Auskunft über etwas, das eine
+ * Überraschung sein soll.
+ */
+function GiftPill({ occasion }: { occasion: BirthdayOccasion }) {
+  const who = occasion.responsible;
+
+  // Hat die Gruppe Geschenke ausgeschaltet, gibt es weder jemanden, der
+  // besorgt, noch etwas, das ausgesucht wäre — „Niemand eingeteilt" an jeder
+  // Karte wäre dieselbe Absage immer wieder. Die Abfrage liegt an beiden
+  // Orten der Karte ohnehin im Cache; solange sie lädt, gilt „an".
+  const giftsEnabled = useBirthdays().data?.config.enabled ?? true;
+  if (!giftsEnabled) return null;
 
   return (
-    <span className="flex items-center gap-1.5 text-[11px] text-stone-500">
-      <Avatar person={occasion.responsible} size="xs" zoomable={false} />
-      <span className="font-semibold text-stone-700">
-        {occasion.responsible.name}
-      </span>
-      besorgt das Geschenk
-      {/* Das Schloss steht nur dabei, wenn es etwas bedeutet: Ab hier ändert
-          sich nichts mehr, auch nicht, wenn jemand seinen Geburtstag nachträgt. */}
-      {occasion.frozen && (
-        <Lock size={10} className="text-stone-300" aria-label="steht fest" />
+    <div className="mt-2.5 inline-flex max-w-full items-center gap-2 rounded-full border border-line bg-shell py-1 pr-3 pl-2 text-[11px]">
+      <Gift size={12} className="shrink-0 text-terracotta-500" />
+      {who ? (
+        <span className="flex shrink-0 items-center gap-1 font-bold text-stone-700">
+          {firstName(who.name)}
+          {/* Das Schloss steht nur dabei, wenn es etwas bedeutet: Ab hier
+              ändert sich nichts mehr, auch nicht, wenn jemand seinen
+              Geburtstag nachträgt. */}
+          {occasion.frozen && (
+            <Lock size={9} className="text-stone-400" aria-label="steht fest" />
+          )}
+        </span>
+      ) : (
+        <span className="shrink-0 text-stone-400">Niemand eingeteilt</span>
       )}
-    </span>
+
+      {!occasion.isOwn && (
+        <>
+          <span aria-hidden className="h-3 w-px shrink-0 bg-line-strong" />
+          {occasion.gift ? (
+            <span className="truncate font-semibold text-stone-600">
+              {occasion.gift.text}
+            </span>
+          ) : (
+            <span className="truncate text-stone-400">
+              Noch nichts ausgesucht
+            </span>
+          )}
+        </>
+      )}
+    </div>
   );
 }
 
 /**
- * Was es wird — oder dass es noch offen ist.
- *
- * Für den eigenen Geburtstag steht hier gar nichts. Nicht einmal „noch offen":
- * Auch das wäre schon eine Auskunft über etwas, das eine Überraschung sein soll.
+ * Die knappe Fassung von `countdown` für die Ecke einer Karte: „in 5 T.",
+ * „in 3 Wo.", „in 2 Mon.". Ausgeschrieben passte sie nicht neben einen
+ * langen Namen.
  */
-function GiftLine({ occasion }: { occasion: BirthdayOccasion }) {
-  if (occasion.isOwn) return null;
-
-  return (
-    <span
-      className={cn(
-        'flex items-center gap-1.5 text-[11px]',
-        occasion.giftDecided ? 'text-stone-500' : 'text-stone-400',
-      )}
-    >
-      <Gift size={11} />
-      {occasion.gift ? (
-        <span className="truncate font-semibold text-stone-700">
-          {occasion.gift.text}
-        </span>
-      ) : (
-        'Noch nichts ausgesucht'
-      )}
-    </span>
-  );
+export function countdownShort(days: number): string {
+  if (days === 0) return 'heute';
+  if (days === 1) return 'morgen';
+  if (days < 0) return 'vorbei';
+  if (days < 14) return `in ${days} T.`;
+  if (days < 31) return `in ${Math.round(days / 7)} Wo.`;
+  return `in ${Math.round(days / 30)} Mon.`;
 }
 
 /**

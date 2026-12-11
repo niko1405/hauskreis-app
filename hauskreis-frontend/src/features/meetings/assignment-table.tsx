@@ -29,7 +29,14 @@
  * sucht. Die Terminliste liefert ohnehin schon Gastgeber,
  * Thema, Musik, Testimony und Snacks mit, es kostet also keine zweite Abfrage.
  */
-import { CheckCircle2, Plus, ZoomIn, ZoomOut } from 'lucide-react';
+import {
+  CalendarPlus,
+  CheckCircle2,
+  Plus,
+  Table2,
+  ZoomIn,
+  ZoomOut,
+} from 'lucide-react';
 import Link from '@/components/ui/link';
 import dynamic from 'next/dynamic';
 import { useState } from 'react';
@@ -37,8 +44,10 @@ import { AvatarStack } from '@/components/ui/avatar';
 import { PRESSABLE } from '@/components/ui/button';
 import { CardSkeleton, EmptyState, ErrorState } from '@/components/ui/states';
 import {
+  useMe,
   useMeeting,
   useMeetingList,
+  useMeetingSchedule,
   useSetSnackResponsibles,
   useSongLeaders,
 } from '@/lib/api/hooks';
@@ -151,6 +160,48 @@ interface Cell {
   absent: 'slot-off' | 'not-needed' | null;
 }
 
+/**
+ * Die Planung ohne Abende — als Einladung, wie die übrigen Leerzustände.
+ *
+ * Eine eigene Komponente, weil sie zwei Abfragen braucht, die die Tabelle
+ * sonst nicht braucht, und Hooks nicht hinter einem frühen `return` stehen
+ * dürfen. **Was zu tun ist, hängt am Terminplaner**: Läuft er, kommen die
+ * Abende von selbst, und ein Admin richtet ihn notfalls in der Verwaltung ein;
+ * führt die Gruppe ihren Kalender selbst, legt man sie unter „Übersicht" an.
+ */
+function PlanningEmpty({ weeks }: { weeks: number }) {
+  const { isAdmin } = useMe();
+  const autoGenerate = useMeetingSchedule().data?.data.autoGenerate ?? true;
+
+  return (
+    <EmptyState
+      icon={<Table2 size={22} />}
+      title="Noch nichts zu planen"
+      hint={
+        autoGenerate
+          ? `In den nächsten ${weeks} Wochen steht noch kein Abend. Die App legt sie im Voraus an — sobald es welche gibt, verteilt ihr hier die Rollen.`
+          : `In den nächsten ${weeks} Wochen steht noch kein Abend. Legt sie unter „Übersicht" an, dann verteilt ihr hier die Rollen.`
+      }
+      action={
+        isAdmin &&
+        autoGenerate && (
+          <Link
+            href="/admin"
+            className={cn(
+              'inline-flex items-center gap-1.5 rounded-full bg-terracotta-500 px-4 py-2 text-xs font-bold text-white hover:bg-terracotta-700',
+              'focus-visible:ring-2 focus-visible:ring-terracotta-500 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas focus-visible:outline-none',
+              PRESSABLE,
+            )}
+          >
+            <CalendarPlus size={14} />
+            Termin-Rhythmus öffnen
+          </Link>
+        )
+      }
+    />
+  );
+}
+
 export function AssignmentTable({ weeks = 8 }: { weeks?: number }) {
   const from = today();
   const to = addDays(from, weeks * 7);
@@ -180,12 +231,7 @@ export function AssignmentTable({ weeks = 8 }: { weeks?: number }) {
     );
   }
   if (query.items.length === 0) {
-    return (
-      <EmptyState
-        title="Für die nächsten Wochen stehen noch keine Termine"
-        hint="Der Terminplaner legt sie im Voraus an."
-      />
-    );
+    return <PlanningEmpty weeks={weeks} />;
   }
 
   const head = cn(

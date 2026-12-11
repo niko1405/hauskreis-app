@@ -54,6 +54,10 @@ const BACKDROPS: Record<Backdrop, string> = {
   admin: 'bg-[image:var(--intro-admin)]',
 };
 
+/**
+ * `direction` 0 heißt: die erste Seite beim Öffnen — sie blendet nur ein,
+ * statt von der Seite hereinzufahren.
+ */
 const ART = {
   enter: (direction: number) => ({ x: direction * 90, opacity: 0 }),
   center: { x: 0, opacity: 1 },
@@ -79,7 +83,7 @@ export function Walkthrough({
 }) {
   const slides = useSlides(isAdmin);
   const [index, setIndex] = useState(0);
-  const [direction, setDirection] = useState(1);
+  const [direction, setDirection] = useState(0);
   const [leaving, setLeaving] = useState<{
     exit: WalkthroughExit;
     skipped: boolean;
@@ -227,7 +231,12 @@ export function Walkthrough({
             </div>
 
             <motion.div className="relative min-h-0 flex-1" style={{ x: pull }}>
-              <AnimatePresence initial={false} custom={direction}>
+              {/* **Ohne `initial={false}`**: Das gälte nicht nur für diesen
+                  Rahmen, sondern über den Kontext für jedes motion-Element
+                  darin — die kleine Szene der ersten Seite stünde beim Öffnen
+                  schon fertig da und spielte erst nach einem Zurückblättern.
+                  Den Rahmen hält stattdessen `direction` 0 ruhig. */}
+              <AnimatePresence custom={direction}>
                 <motion.div
                   key={slide.key}
                   custom={direction}
